@@ -1,0 +1,578 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* SudokuApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* SudokuApp.swift */; };
+		A10000020000000000000001 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* Models.swift */; };
+		A10000030000000000000001 /* SeededRNG.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* SeededRNG.swift */; };
+		A10000040000000000000001 /* SudokuEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000001 /* SudokuEngine.swift */; };
+		A10000050000000000000001 /* ScoringSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* ScoringSystem.swift */; };
+		A10000060000000000000001 /* ScoreStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000060000000000000001 /* ScoreStore.swift */; };
+		A10000070000000000000001 /* GameViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* GameViewModel.swift */; };
+		A10000080000000000000001 /* LiquidGlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000080000000000000001 /* LiquidGlassStyle.swift */; };
+		A10000090000000000000001 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* RootTabView.swift */; };
+		A10000100000000000000001 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000001 /* HomeView.swift */; };
+		A10000110000000000000001 /* DailyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* DailyView.swift */; };
+		A10000120000000000000001 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000120000000000000001 /* GameView.swift */; };
+		A10000130000000000000001 /* SudokuBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* SudokuBoardView.swift */; };
+		A10000140000000000000001 /* TopScoresView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000001 /* TopScoresView.swift */; };
+		A10000150000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* Assets.xcassets */; };
+		A10000160000000000000001 /* SavedGameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000160000000000000001 /* SavedGameStore.swift */; };
+		A10000170000000000000001 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* Haptics.swift */; };
+		A10000180000000000000001 /* PuzzlePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000180000000000000001 /* PuzzlePool.swift */; };
+		A10000190000000000000001 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000190000000000000001 /* SplashView.swift */; };
+		A10000200000000000000001 /* CloudKeyValueStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000001 /* CloudKeyValueStore.swift */; };
+		A10000210000000000000001 /* GameCenterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000220000000000000001 /* GameCenterManager.swift */; };
+		A10000220000000000000001 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000230000000000000001 /* AppSettings.swift */; };
+		A10000230000000000000001 /* HintEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000240000000000000001 /* HintEngine.swift */; };
+		A10000240000000000000001 /* WidgetSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000250000000000000001 /* WidgetSharedStore.swift */; };
+		A10000250000000000000001 /* SoundEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000260000000000000001 /* SoundEffects.swift */; };
+		A10000260000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000270000000000000001 /* SettingsView.swift */; };
+		A10000270000000000000001 /* SudokuWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* SudokuWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A20000010000000000000001 /* SudokuWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* SudokuWidget.swift */; };
+		A20000020000000000000001 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* Models.swift */; };
+		A20000030000000000000001 /* SeededRNG.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* SeededRNG.swift */; };
+		A20000040000000000000001 /* SudokuEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000001 /* SudokuEngine.swift */; };
+		A20000050000000000000001 /* WidgetSharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000250000000000000001 /* WidgetSharedStore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		P10000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E20000010000000000000001;
+			remoteInfo = SudokuWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C10000040000000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000270000000000000001 /* SudokuWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B10000000000000000000001 /* Sudoku.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sudoku.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000010000000000000001 /* SudokuApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SudokuApp.swift; sourceTree = "<group>"; };
+		B10000020000000000000001 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		B10000030000000000000001 /* SeededRNG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeededRNG.swift; sourceTree = "<group>"; };
+		B10000040000000000000001 /* SudokuEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SudokuEngine.swift; sourceTree = "<group>"; };
+		B10000050000000000000001 /* ScoringSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringSystem.swift; sourceTree = "<group>"; };
+		B10000060000000000000001 /* ScoreStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreStore.swift; sourceTree = "<group>"; };
+		B10000070000000000000001 /* GameViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewModel.swift; sourceTree = "<group>"; };
+		B10000080000000000000001 /* LiquidGlassStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassStyle.swift; sourceTree = "<group>"; };
+		B10000090000000000000001 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		B10000100000000000000001 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		B10000110000000000000001 /* DailyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyView.swift; sourceTree = "<group>"; };
+		B10000120000000000000001 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
+		B10000130000000000000001 /* SudokuBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SudokuBoardView.swift; sourceTree = "<group>"; };
+		B10000140000000000000001 /* TopScoresView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopScoresView.swift; sourceTree = "<group>"; };
+		B10000150000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000160000000000000001 /* SavedGameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedGameStore.swift; sourceTree = "<group>"; };
+		B10000170000000000000001 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		B10000180000000000000001 /* PuzzlePool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PuzzlePool.swift; sourceTree = "<group>"; };
+		B10000190000000000000001 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
+		B10000200000000000000001 /* CloudKeyValueStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKeyValueStore.swift; sourceTree = "<group>"; };
+		B10000210000000000000001 /* Sudoku.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Sudoku.entitlements; sourceTree = "<group>"; };
+		B10000220000000000000001 /* GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterManager.swift; sourceTree = "<group>"; };
+		B10000230000000000000001 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		B10000240000000000000001 /* HintEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintEngine.swift; sourceTree = "<group>"; };
+		B10000250000000000000001 /* WidgetSharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSharedStore.swift; sourceTree = "<group>"; };
+		B10000260000000000000001 /* SoundEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEffects.swift; sourceTree = "<group>"; };
+		B10000270000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B10000280000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000000000000000000001 /* SudokuWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SudokuWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000010000000000000001 /* SudokuWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SudokuWidget.swift; sourceTree = "<group>"; };
+		B20000020000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000030000000000000001 /* SudokuWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SudokuWidget.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				D10000010000000000000001 /* Sudoku */,
+				D20000010000000000000001 /* SudokuWidget */,
+				D10000090000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D10000010000000000000001 /* Sudoku */ = {
+			isa = PBXGroup;
+			children = (
+				D10000020000000000000001 /* App */,
+				D10000030000000000000001 /* Core */,
+				D10000040000000000000001 /* ViewModels */,
+				D10000050000000000000001 /* DesignSystem */,
+				D10000080000000000000001 /* Services */,
+				D10000060000000000000001 /* Views */,
+				D10000070000000000000001 /* Resources */,
+				B10000280000000000000001 /* Info.plist */,
+				B10000210000000000000001 /* Sudoku.entitlements */,
+			);
+			path = Sudoku;
+			sourceTree = "<group>";
+		};
+		D10000020000000000000001 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* SudokuApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		D10000030000000000000001 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				B10000020000000000000001 /* Models.swift */,
+				B10000030000000000000001 /* SeededRNG.swift */,
+				B10000040000000000000001 /* SudokuEngine.swift */,
+				B10000050000000000000001 /* ScoringSystem.swift */,
+				B10000060000000000000001 /* ScoreStore.swift */,
+				B10000160000000000000001 /* SavedGameStore.swift */,
+				B10000180000000000000001 /* PuzzlePool.swift */,
+				B10000200000000000000001 /* CloudKeyValueStore.swift */,
+				B10000230000000000000001 /* AppSettings.swift */,
+				B10000240000000000000001 /* HintEngine.swift */,
+				B10000250000000000000001 /* WidgetSharedStore.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		D10000040000000000000001 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B10000070000000000000001 /* GameViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		D10000050000000000000001 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				B10000080000000000000001 /* LiquidGlassStyle.swift */,
+				B10000170000000000000001 /* Haptics.swift */,
+				B10000260000000000000001 /* SoundEffects.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		D10000060000000000000001 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000090000000000000001 /* RootTabView.swift */,
+				B10000100000000000000001 /* HomeView.swift */,
+				B10000110000000000000001 /* DailyView.swift */,
+				B10000120000000000000001 /* GameView.swift */,
+				B10000130000000000000001 /* SudokuBoardView.swift */,
+				B10000140000000000000001 /* TopScoresView.swift */,
+				B10000190000000000000001 /* SplashView.swift */,
+				B10000270000000000000001 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		D10000070000000000000001 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B10000150000000000000001 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		D10000080000000000000001 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B10000220000000000000001 /* GameCenterManager.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		D10000090000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000001 /* Sudoku.app */,
+				B20000000000000000000001 /* SudokuWidgetExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D20000010000000000000001 /* SudokuWidget */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000001 /* SudokuWidget.swift */,
+				B20000020000000000000001 /* Info.plist */,
+				B20000030000000000000001 /* SudokuWidget.entitlements */,
+			);
+			path = SudokuWidget;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000010000000000000001 /* Sudoku */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000020000000000000001 /* Build configuration list for PBXNativeTarget "Sudoku" */;
+			buildPhases = (
+				C10000020000000000000001 /* Sources */,
+				C10000010000000000000001 /* Frameworks */,
+				C10000030000000000000001 /* Resources */,
+				C10000040000000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				P20000010000000000000001 /* PBXTargetDependency */,
+			);
+			name = Sudoku;
+			productName = Sudoku;
+			productReference = B10000000000000000000001 /* Sudoku.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E20000010000000000000001 /* SudokuWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000030000000000000001 /* Build configuration list for PBXNativeTarget "SudokuWidgetExtension" */;
+			buildPhases = (
+				C20000020000000000000001 /* Sources */,
+				C20000010000000000000001 /* Frameworks */,
+				C20000030000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SudokuWidgetExtension;
+			productName = SudokuWidgetExtension;
+			productReference = B20000000000000000000001 /* SudokuWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E10000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					E20000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = F10000010000000000000001 /* Build configuration list for PBXProject "Sudoku" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D10000000000000000000001;
+			productRefGroup = D10000090000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000010000000000000001 /* Sudoku */,
+				E20000010000000000000001 /* SudokuWidgetExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C10000030000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000150000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000030000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C10000020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* SudokuApp.swift in Sources */,
+				A10000020000000000000001 /* Models.swift in Sources */,
+				A10000030000000000000001 /* SeededRNG.swift in Sources */,
+				A10000040000000000000001 /* SudokuEngine.swift in Sources */,
+				A10000050000000000000001 /* ScoringSystem.swift in Sources */,
+				A10000060000000000000001 /* ScoreStore.swift in Sources */,
+				A10000070000000000000001 /* GameViewModel.swift in Sources */,
+				A10000080000000000000001 /* LiquidGlassStyle.swift in Sources */,
+				A10000090000000000000001 /* RootTabView.swift in Sources */,
+				A10000100000000000000001 /* HomeView.swift in Sources */,
+				A10000110000000000000001 /* DailyView.swift in Sources */,
+				A10000120000000000000001 /* GameView.swift in Sources */,
+				A10000130000000000000001 /* SudokuBoardView.swift in Sources */,
+				A10000140000000000000001 /* TopScoresView.swift in Sources */,
+				A10000160000000000000001 /* SavedGameStore.swift in Sources */,
+				A10000170000000000000001 /* Haptics.swift in Sources */,
+				A10000180000000000000001 /* PuzzlePool.swift in Sources */,
+				A10000190000000000000001 /* SplashView.swift in Sources */,
+				A10000200000000000000001 /* CloudKeyValueStore.swift in Sources */,
+				A10000210000000000000001 /* GameCenterManager.swift in Sources */,
+				A10000220000000000000001 /* AppSettings.swift in Sources */,
+				A10000230000000000000001 /* HintEngine.swift in Sources */,
+				A10000240000000000000001 /* WidgetSharedStore.swift in Sources */,
+				A10000250000000000000001 /* SoundEffects.swift in Sources */,
+				A10000260000000000000001 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20000010000000000000001 /* SudokuWidget.swift in Sources */,
+				A20000020000000000000001 /* Models.swift in Sources */,
+				A20000030000000000000001 /* SeededRNG.swift in Sources */,
+				A20000040000000000000001 /* SudokuEngine.swift in Sources */,
+				A20000050000000000000001 /* WidgetSharedStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		P20000010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E20000010000000000000001 /* SudokuWidgetExtension */;
+			targetProxy = P10000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F20000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Sudoku/Sudoku.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = WN8NCHXBUC;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sudoku/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.striedinger.sudoku;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F20000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Sudoku/Sudoku.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = WN8NCHXBUC;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sudoku/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.striedinger.sudoku;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F20000050000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SudokuWidget/SudokuWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WN8NCHXBUC;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SudokuWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SudokuWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.striedinger.sudoku.SudokuWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F20000060000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SudokuWidget/SudokuWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WN8NCHXBUC;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SudokuWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SudokuWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.striedinger.sudoku.SudokuWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F10000010000000000000001 /* Build configuration list for PBXProject "Sudoku" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000010000000000000001 /* Debug */,
+				F20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000020000000000000001 /* Build configuration list for PBXNativeTarget "Sudoku" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000030000000000000001 /* Debug */,
+				F20000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000030000000000000001 /* Build configuration list for PBXNativeTarget "SudokuWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000050000000000000001 /* Debug */,
+				F20000060000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E10000000000000000000001 /* Project object */;
+}
