@@ -5,143 +5,146 @@ struct DailyView: View {
     let puzzlePool: PuzzlePool
     let onStartPuzzle: (GeneratedPuzzle) -> Void
 
-    private let calendar = Calendar.current
-
-    private var todayInfo: DailyChallengeInfo {
-        SudokuEngine.dailyInfo(calendar: calendar)
-    }
-
-    private var monthDays: [Date?] {
-        let now = Date()
-        guard let monthInterval = calendar.dateInterval(of: .month, for: now),
-              let firstWeekday = calendar.dateComponents([.weekday], from: monthInterval.start).weekday,
-              let dayRange = calendar.range(of: .day, in: .month, for: now) else {
+    private var weekDays: [(label: String, key: String, isToday: Bool, isFuture: Bool)] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let weekday = calendar.component(.weekday, from: today) // 1 = Sun ... 7 = Sat
+        let daysSinceMonday = (weekday + 5) % 7
+        guard let monday = calendar.date(byAdding: .day, value: -daysSinceMonday, to: today) else {
             return []
         }
-
-        let leadingBlanks = (firstWeekday - calendar.firstWeekday + 7) % 7
-        var result: [Date?] = Array(repeating: nil, count: leadingBlanks)
-
-        for day in dayRange {
-            if let date = calendar.date(bySetting: .day, value: day, of: monthInterval.start) {
-                result.append(date)
-            }
+        let labels = ["M", "T", "W", "T", "F", "S", "S"]
+        return (0..<7).compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: monday) else { return nil }
+            let dayInfo = SudokuEngine.dailyInfo(for: date, calendar: calendar)
+            return (
+                label: labels[offset],
+                key: dayInfo.key,
+                isToday: calendar.isDate(date, inSameDayAs: today),
+                isFuture: date > today
+            )
         }
-        return result
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("Daily")
-                    .font(.system(size: 34, weight: .bold))
-                    .padding(.top, 16)
+        let info = SudokuEngine.dailyInfo()
+        let isCompleted = scoresModel.isDailyCompleted(for: info.key)
+        let streak = scoresModel.currentDailyStreak()
 
-                // Summary strip
-                HStack(spacing: 0) {
-                    VStack(spacing: 4) {
-                        Text("STREAK")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text("\(scoresModel.currentDailyStreak())")
-                            .font(.system(size: 26, weight: .semibold).monospacedDigit())
-                    }
-                    .frame(maxWidth: .infinity)
+        ZStack {
+            AppPalette.canvas.ignoresSafeArea()
 
-                    Divider().frame(height: 36)
-
-                    VStack(spacing: 4) {
-                        Text("TODAY")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text(todayInfo.difficulty.title)
-                            .font(.system(size: 22, weight: .semibold))
-                    }
-                    .frame(maxWidth: .infinity)
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Daily")
+                        .font(.system(size: 34, weight: .bold))
+                        .tracking(-0.4)
+                    Spacer()
                 }
-                .padding(.vertical, 18)
-                .background(AppPalette.cardSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
 
-                // Current month calendar
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(Date().formatted(.dateTime.month(.wide).year()).uppercased())
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.leading, 4)
+                Spacer()
 
-                    let weekdays = calendar.veryShortWeekdaySymbols
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 10) {
-                        ForEach(Array(weekdays.enumerated()), id: \.offset) { _, symbol in
-                            Text(symbol)
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                VStack(spacing: 26) {
+                    VStack(spacing: 8) {
+                        Text(info.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+
+                        Text("Puzzle #\(info.dayNumber)")
+                            .font(.system(size: 32, weight: .bold))
+                            .tracking(-0.4)
+
+                        Text(info.difficulty.title)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(Color.accentColor.opacity(0.12), in: Capsule())
+                    }
+
+                    weekStrip
+
+                    HStack(spacing: 32) {
+                        VStack(spacing: 4) {
+                            Text("\(streak)")
+                                .font(.title2.weight(.semibold).monospacedDigit())
+                                .contentTransition(.numericText())
+                            Text("Day Streak")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
 
-                        ForEach(Array(monthDays.enumerated()), id: \.offset) { _, date in
-                            if let date {
-                                dayCell(for: date)
-                            } else {
-                                Color.clear.frame(height: 38)
-                            }
+                        Divider()
+                            .frame(height: 32)
+
+                        VStack(spacing: 4) {
+                            Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
+                                .font(.title2)
+                                .foregroundStyle(isCompleted ? Color.accentColor : Color.secondary.opacity(0.5))
+                                .contentTransition(.symbolEffect(.replace))
+                            Text(isCompleted ? "Solved" : "Unsolved")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
-                }
-                .padding(18)
-                .background(AppPalette.cardSurface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 
-                Button {
-                    Haptics.buttonPress()
-                    onStartPuzzle(puzzlePool.dailyPuzzle(for: todayInfo.date, calendar: calendar))
-                } label: {
-                    Text(scoresModel.isDailyCompleted(for: todayInfo.key) ? "Replay Today's Puzzle" : "Play Today's Puzzle")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(Color.accentColor, in: Capsule())
+                    Button {
+                        Haptics.buttonPress()
+                        onStartPuzzle(puzzlePool.dailyPuzzle(for: info.date))
+                    } label: {
+                        Text(isCompleted ? "Play Again" : "Play Today’s Puzzle")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 52)
+                            .background(Color.accentColor, in: Capsule())
+                    }
+                    .buttonStyle(TactileScaleButtonStyle())
                 }
-                .buttonStyle(.plain)
+                .padding(24)
+                .background(AppPalette.cardSurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .padding(.horizontal, 20)
+
+                Spacer()
+                Spacer()
             }
             .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 100)
         }
-        .background(AppPalette.canvas)
     }
 
-    @ViewBuilder
-    private func dayCell(for date: Date) -> some View {
-        let info = SudokuEngine.dailyInfo(for: date, calendar: calendar)
-        let isToday = calendar.isDateInToday(date)
-        let isFuture = calendar.startOfDay(for: date) > calendar.startOfDay(for: Date())
-        let isCompleted = scoresModel.isDailyCompleted(for: info.key)
-        let dayNum = calendar.component(.day, from: date)
+    private var weekStrip: some View {
+        HStack(spacing: 0) {
+            ForEach(weekDays, id: \.key) { day in
+                let done = scoresModel.isDailyCompleted(for: day.key)
+                VStack(spacing: 6) {
+                    Text(day.label)
+                        .font(.system(size: 11, weight: day.isToday ? .semibold : .medium))
+                        .foregroundStyle(day.isToday ? Color.primary : Color.secondary)
 
-        Button {
-            if !isFuture {
-                Haptics.buttonPress()
-                onStartPuzzle(puzzlePool.dailyPuzzle(for: date, calendar: calendar))
-            }
-        } label: {
-            ZStack {
-                if isCompleted {
-                    Circle().fill(Color.accentColor)
-                } else if isToday {
-                    Circle().strokeBorder(Color.accentColor, lineWidth: 1.5)
+                    ZStack {
+                        if done {
+                            Circle()
+                                .fill(Color.accentColor)
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.white)
+                        } else if day.isToday {
+                            Circle()
+                                .strokeBorder(Color.accentColor, lineWidth: 1.5)
+                        } else {
+                            Circle()
+                                .fill(Color.primary.opacity(day.isFuture ? 0.04 : 0.08))
+                        }
+                    }
+                    .frame(width: 26, height: 26)
                 }
-
-                Text("\(dayNum)")
-                    .font(.subheadline.weight(isToday || isCompleted ? .semibold : .regular).monospacedDigit())
-                    .foregroundStyle(
-                        isCompleted ? Color.white :
-                        isFuture ? Color.secondary.opacity(0.35) :
-                        Color.primary
-                    )
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(day.label), \(done ? "Completed" : (day.isToday ? "Today, unsolved" : "Not completed"))")
             }
-            .frame(width: 36, height: 36)
         }
-        .buttonStyle(.plain)
-        .disabled(isFuture)
+        .padding(.vertical, 4)
     }
 }

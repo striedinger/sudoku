@@ -141,6 +141,7 @@ public final class GameViewModel {
     public private(set) var isCompleted: Bool = false
     public private(set) var isGameOver: Bool = false
     public private(set) var recentlyClearedIndices: Set<Int> = []
+    public private(set) var clearEvent: ClearCelebrationEvent?
 
     public private(set) var elapsedSeconds: Int = 0
     public private(set) var score: Int = 0
@@ -161,6 +162,13 @@ public final class GameViewModel {
     public var isActive: Bool { !isPaused && !isCompleted && !isGameOver }
     public var highlightMistakes: Bool { settings?.highlightMistakes ?? true }
     public var threeMistakeLimitEnabled: Bool { settings?.threeMistakeLimit ?? false }
+    public var zenModeEnabled: Bool { settings?.zenMode ?? false }
+
+    public var shareSummaryText: String {
+        let header = dailyKey != nil ? "Sudoku Daily · \(difficulty.title)" : "Sudoku · \(difficulty.title)"
+        let accuracy = mistakes == 0 ? "Clean solve" : "\(mistakes) mistake\(mistakes == 1 ? "" : "s")"
+        return "\(header)\n⏱ \(TimeFormatter.mmss(elapsedSeconds)) · \(score.formatted()) pts · \(accuracy)"
+    }
     public var canUndo: Bool { !undoStack.isEmpty && isActive }
 
     public var canErase: Bool {
@@ -217,6 +225,12 @@ public final class GameViewModel {
 
     public func startTimer() {
         guard timerTask == nil, isActive else { return }
+        LiveActivityManager.start(
+            difficultyTitle: difficulty.title,
+            isDaily: dailyKey != nil,
+            progressPercent: Int((filledPercentage * 100).rounded()),
+            elapsedSeconds: elapsedSeconds
+        )
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
@@ -237,6 +251,9 @@ public final class GameViewModel {
         if hasUserInteracted && !isCompleted && !isGameOver {
             persistProgressImmediately()
         }
+        if isCompleted || isGameOver {
+            LiveActivityManager.endAll()
+        }
     }
 
     public func togglePause() {
@@ -250,6 +267,11 @@ public final class GameViewModel {
         guard !isCompleted && !isGameOver else { return }
         guard isPaused != paused else { return }
         isPaused = paused
+        LiveActivityManager.update(
+            progressPercent: Int((filledPercentage * 100).rounded()),
+            isPaused: paused,
+            elapsedSeconds: elapsedSeconds
+        )
         if paused {
             timerTask?.cancel()
             timerTask = nil
@@ -289,8 +311,59 @@ public final class GameViewModel {
     public func toggleDraftMode() {
         guard isActive else { return }
         isDraftMode.toggle()
+        if !isDraftMode, let locked = lockedDigit, (remainingCounts[locked] ?? 0) == 0 {
+            lockedDigit = nil
+        }
         Haptics.toggleAction()
         SoundEffects.toggleAction()
+    }
+
+    /// Fills all empty cells with valid pencil-mark candidates (long-press Draft shortcut).
+    public func fillAutoNotes() {
+        guard isActive else { return }
+        var rowMask = [UInt16](repeating: 0, count: 9)
+        var colMask = [UInt16](repeating: 0, count: 9)
+        var boxMask = [UInt16](repeating: 0, count: 9)
+
+        for idx in 0..<81 {
+            if let val = cells[idx].value, (1...9).contains(val) {
+                let bit: UInt16 = 1 << val
+                let r = idx / 9
+                let c = idx % 9
+                let b = (r / 3) * 3 + (c / 3)
+                rowMask[r] |= bit
+                colMask[c] |= bit
+                boxMask[b] |= bit
+            }
+        }
+
+        let fullMask: UInt16 = 0x3FE
+        var updatedNotes: [Int: Set<Int>] = [:]
+        for idx in 0..<81 where cells[idx].value == nil {
+            let r = idx / 9
+            let c = idx % 9
+            let b = (r / 3) * 3 + (c / 3)
+            var avail = fullMask & ~(rowMask[r] | colMask[c] | boxMask[b])
+            var set = Set<Int>()
+            while avail != 0 {
+                let bit = avail & (~avail &+ 1)
+                avail ^= bit
+                set.insert(bit.trailingZeroBitCount)
+            }
+            if cells[idx].notes != set {
+                updatedNotes[idx] = set
+            }
+        }
+
+        guard !updatedNotes.isEmpty else { return }
+        hasUserInteracted = true
+        pushUndoSnapshot()
+        for (idx, set) in updatedNotes {
+            cells[idx].notes = set
+        }
+        Haptics.unitCleared(comboCount: 1, clearedAllOfDigit: false)
+        SoundEffects.toggleAction()
+        persistProgress()
     }
 
     /// Long-press a number key to lock/unlock Number-First input mode.
@@ -298,26 +371,30 @@ public final class GameViewModel {
         guard (1...9).contains(digit), isActive else { return }
         if lockedDigit == digit {
             lockedDigit = nil
+            Haptics.digitLock(locked: false)
         } else {
             let isExhausted = (remainingCounts[digit] ?? 0) == 0 && !isDraftMode
             guard !isExhausted else { return }
             lockedDigit = digit
+            Haptics.digitLock(locked: true)
         }
-        Haptics.buttonPress()
         SoundEffects.toggleAction()
     }
 
     /// Tapping a digit key either unlocks it (if it was the locked digit) or enters it in the selected cell.
     public func tapDigitKey(_ digit: Int) {
+        guard (1...9).contains(digit), isActive else { return }
         if lockedDigit == digit {
             lockedDigit = nil
-            Haptics.toggleAction()
+            Haptics.digitLock(locked: false)
             SoundEffects.toggleAction()
             return
         }
         if lockedDigit != nil {
+            let isExhausted = (remainingCounts[digit] ?? 0) == 0 && !isDraftMode
+            guard !isExhausted else { return }
             lockedDigit = digit
-            Haptics.toggleAction()
+            Haptics.digitLock(locked: true)
             SoundEffects.toggleAction()
             return
         }
@@ -330,7 +407,7 @@ public final class GameViewModel {
         lockedDigit = nil
         selectedIndex = hint.cellIndex
         activeHint = hint
-        Haptics.toggleAction()
+        Haptics.hintFound()
         SoundEffects.toggleAction()
     }
 
@@ -365,7 +442,7 @@ public final class GameViewModel {
             } else {
                 cells[idx].notes.insert(digit)
             }
-            Haptics.tapKey()
+            Haptics.placeNote()
             SoundEffects.tapKey()
             persistProgress()
             return
@@ -413,7 +490,12 @@ public final class GameViewModel {
                     comboCount: clearResult.unitCount,
                     clearedAllOfDigit: clearResult.clearedDigit
                 )
-                triggerClearPulse(indices: clearResult.indices)
+                triggerClearPulse(
+                    originIndex: idx,
+                    indices: clearResult.indices,
+                    unitCount: clearResult.unitCount,
+                    clearedDigit: clearResult.clearedDigit
+                )
             } else {
                 Haptics.tapKey()
                 SoundEffects.tapKey()
@@ -467,11 +549,14 @@ public final class GameViewModel {
         isGameOver = true
         lockedDigit = nil
         activeHint = nil
+        clearEvent = nil
         timerTask?.cancel()
         timerTask = nil
         persistTask?.cancel()
         persistTask = nil
         savedGameModel?.clear()
+        LiveActivityManager.endAll()
+        Haptics.gameOver()
     }
 
     private func recomputeRemainingCounts() {
@@ -525,11 +610,17 @@ public final class GameViewModel {
         return (clearedIndices, unitCount, clearedDigit)
     }
 
-    private func triggerClearPulse(indices: Set<Int>) {
+    private func triggerClearPulse(originIndex: Int, indices: Set<Int>, unitCount: Int, clearedDigit: Bool) {
         clearPulseTask?.cancel()
         recentlyClearedIndices = indices
+        clearEvent = ClearCelebrationEvent(
+            originIndex: originIndex,
+            indices: indices,
+            unitCount: unitCount,
+            clearedDigit: clearedDigit
+        )
         clearPulseTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(450))
+            try? await Task.sleep(for: .milliseconds(550))
             guard !Task.isCancelled else { return }
             self?.recentlyClearedIndices = []
         }
@@ -582,6 +673,7 @@ public final class GameViewModel {
         isCompleted = true
         lockedDigit = nil
         activeHint = nil
+        clearEvent = nil
         timerTask?.cancel()
         timerTask = nil
         clearPulseTask?.cancel()
@@ -589,6 +681,7 @@ public final class GameViewModel {
         persistTask?.cancel()
         persistTask = nil
         savedGameModel?.clear()
+        LiveActivityManager.endAll()
         Haptics.puzzleComplete()
         SoundEffects.puzzleComplete()
 

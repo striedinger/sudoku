@@ -30,7 +30,7 @@ struct TopScoresView: View {
                             .frame(width: 40, height: 40)
                             .liquidGlass(in: Circle(), interactive: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TactileScaleButtonStyle(pressedScale: 0.92))
                     .accessibilityLabel("Game Center Leaderboards")
                 }
                 .padding(.top, 16)
@@ -144,6 +144,7 @@ struct TopScoresView: View {
                 if let best = scoresModel.bestTime(for: selectedDifficulty) {
                     Text(TimeFormatter.mmss(best))
                         .font(.system(size: 26, weight: .semibold).monospacedDigit())
+                        .contentTransition(.numericText())
                 } else {
                     Text("—")
                         .font(.system(size: 26, weight: .semibold))
@@ -151,6 +152,7 @@ struct TopScoresView: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: selectedDifficulty)
 
             Divider().frame(height: 44)
 
@@ -162,6 +164,7 @@ struct TopScoresView: View {
                 if let high = scoresModel.highScore(for: selectedDifficulty) {
                     Text(high.formatted())
                         .font(.system(size: 26, weight: .semibold).monospacedDigit())
+                        .contentTransition(.numericText())
                 } else {
                     Text("—")
                         .font(.system(size: 26, weight: .semibold))
@@ -169,6 +172,7 @@ struct TopScoresView: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: selectedDifficulty)
         }
         .padding(.vertical, 20)
         .background(AppPalette.cardSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))

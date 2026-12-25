@@ -11,15 +11,9 @@ struct HomeView: View {
     @State private var showSettings = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    private var dailyInfo: DailyChallengeInfo {
-        SudokuEngine.dailyInfo()
-    }
-
-    private var isTodayCompleted: Bool {
-        scoresModel.isDailyCompleted(for: dailyInfo.key)
-    }
-
     var body: some View {
+        let info = SudokuEngine.dailyInfo()
+        let isTodayCompleted = scoresModel.isDailyCompleted(for: info.key)
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 HStack(alignment: .center) {
@@ -39,12 +33,12 @@ struct HomeView: View {
                             .frame(width: 40, height: 40)
                             .liquidGlass(in: Circle(), interactive: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TactileScaleButtonStyle(pressedScale: 0.92))
                     .accessibilityLabel("Settings")
                 }
                 .padding(.top, 16)
 
-                dailyCard
+                dailyCard(info: info, isCompleted: isTodayCompleted)
 
                 if let saved = savedGameModel.savedGame {
                     continueCard(saved)
@@ -110,7 +104,7 @@ struct HomeView: View {
         }
     }
 
-    private var dailyCard: some View {
+    private func dailyCard(info: DailyChallengeInfo, isCompleted: Bool) -> some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("PUZZLE OF THE DAY")
@@ -118,16 +112,16 @@ struct HomeView: View {
                     .tracking(0.5)
                     .foregroundStyle(.secondary)
 
-                Text(dailyInfo.date.formatted(.dateTime.month(.wide).day()))
+                Text(info.date.formatted(.dateTime.month(.wide).day()))
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(.primary)
 
                 HStack(spacing: 6) {
-                    Text(dailyInfo.difficulty.title)
+                    Text(info.difficulty.title)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
 
-                    if isTodayCompleted {
+                    if isCompleted {
                         Label("Completed", systemImage: "checkmark.circle.fill")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.green)
@@ -139,16 +133,16 @@ struct HomeView: View {
 
             Button {
                 Haptics.buttonPress()
-                onStartPuzzle(puzzlePool.dailyPuzzle(for: dailyInfo.date))
+                onStartPuzzle(puzzlePool.dailyPuzzle(for: info.date))
             } label: {
-                Label(isTodayCompleted ? "Replay" : "Play", systemImage: "play.fill")
+                Label(isCompleted ? "Replay" : "Play", systemImage: "play.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
                     .background(Color.accentColor, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactileScaleButtonStyle())
         }
         .padding(20)
         .background(AppPalette.cardSurface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -172,6 +166,18 @@ struct HomeView: View {
                 Text("\(TimeFormatter.mmss(saved.elapsedSeconds))  ·  \(percent)% complete")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
+
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(Color.primary.opacity(0.08))
+                        Capsule()
+                            .fill(Color.accentColor)
+                            .frame(width: max(6, geo.size.width * saved.filledPercentage))
+                    }
+                }
+                .frame(width: 132, height: 3.5)
+                .padding(.top, 4)
             }
 
             Spacer()
@@ -187,7 +193,7 @@ struct HomeView: View {
                     .padding(.vertical, 9)
                     .background(Color.accentColor.opacity(0.14), in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactileScaleButtonStyle())
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)

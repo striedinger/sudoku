@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SplashView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var settled = false
 
     var body: some View {
@@ -9,14 +10,19 @@ struct SplashView: View {
 
             VStack(spacing: 22) {
                 emblem
-                    .scaleEffect(settled ? 1.0 : 0.96)
+                    .scaleEffect(settled || reduceMotion ? 1.0 : 0.96)
 
                 Text("Sudoku")
                     .font(.system(size: 28, weight: .semibold, design: .default))
+                    .tracking(-0.4)
                     .foregroundStyle(.primary)
             }
         }
         .onAppear {
+            guard !reduceMotion else {
+                settled = true
+                return
+            }
             withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
                 settled = true
             }

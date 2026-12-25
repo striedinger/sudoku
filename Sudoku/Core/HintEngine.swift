@@ -23,12 +23,15 @@ public struct SudokuHint: Equatable, Sendable {
 }
 
 /// Finds a human-explainable next logical move (correction, naked single,
-/// hidden single in box/row/column, or minimum-candidate fallback).
+/// hidden single in box/row/column, or minimum-candidate fallback) using
+/// zero-allocation bitmask deduction.
 public enum HintEngine {
+    private static let fullMask: UInt16 = 0x3FE // bits 1...9
+
     public static func findHint(in cells: [SudokuCell]) -> SudokuHint? {
         guard cells.count == 81 else { return nil }
 
-        // 1. Flag any existing mistake first
+        // 1. Flag any existing mistake first so every remaining deduction is provably sound.
         if let wrong = cells.first(where: { $0.isConflict }) {
             return SudokuHint(
                 cellIndex: wrong.index,
@@ -39,52 +42,79 @@ public enum HintEngine {
             )
         }
 
-        // Compute valid candidates for each empty cell using current board state
-        var candidates = Array(repeating: Set<Int>(), count: 81)
-        var emptyIndices: [Int] = []
+        // Build row, column, and box occupancy bitmasks in one linear pass.
+        var rowMask = [UInt16](repeating: 0, count: 9)
+        var colMask = [UInt16](repeating: 0, count: 9)
+        var boxMask = [UInt16](repeating: 0, count: 9)
+        var hasEmpty = false
+
+        for idx in 0..<81 {
+            if let val = cells[idx].value, (1...9).contains(val) {
+                let bit: UInt16 = 1 << val
+                let r = idx / 9
+                let c = idx % 9
+                let b = (r / 3) * 3 + (c / 3)
+                rowMask[r] |= bit
+                colMask[c] |= bit
+                boxMask[b] |= bit
+            } else {
+                hasEmpty = true
+            }
+        }
+        guard hasEmpty else { return nil }
+
+        // Compute candidate bitmask for each empty cell; simultaneously check for Naked Singles.
+        var candidateMasks = [UInt16](repeating: 0, count: 81)
+        var bestFallbackIdx = -1
+        var bestFallbackCount = 10
 
         for idx in 0..<81 where cells[idx].value == nil {
-            emptyIndices.append(idx)
-            var used = Set<Int>()
-            for peer in SudokuEngine.peers(of: idx) {
-                if let val = cells[peer].value {
-                    used.insert(val)
-                }
+            let r = idx / 9
+            let c = idx % 9
+            let b = (r / 3) * 3 + (c / 3)
+            let mask = fullMask & ~(rowMask[r] | colMask[c] | boxMask[b])
+            candidateMasks[idx] = mask
+            let count = mask.nonzeroBitCount
+
+            // 2. Naked Single: cell with only 1 possible digit
+            if count == 1 {
+                let digit = mask.trailingZeroBitCount
+                return SudokuHint(
+                    cellIndex: idx,
+                    digit: digit,
+                    title: "Only Candidate",
+                    explanation: "Only \(digit) can go here—every other digit appears in its row, column, or box."
+                )
             }
-            candidates[idx] = Set(1...9).subtracting(used)
-        }
 
-        guard !emptyIndices.isEmpty else { return nil }
-
-        // 2. Naked Single: cell with only 1 possible digit
-        if let idx = emptyIndices.first(where: { candidates[$0].count == 1 }),
-           let digit = candidates[idx].first {
-            return SudokuHint(
-                cellIndex: idx,
-                digit: digit,
-                title: "Only Candidate",
-                explanation: "Only \(digit) can go here—every other digit appears in its row, column, or box."
-            )
+            if count > 0 && count < bestFallbackCount {
+                bestFallbackCount = count
+                bestFallbackIdx = idx
+            }
         }
 
         // 3. Hidden Single in a 3x3 box
         for box in 0..<9 {
             let boxRow = (box / 3) * 3
             let boxCol = (box % 3) * 3
-            var boxCells: [Int] = []
-            for r in boxRow..<(boxRow + 3) {
-                for c in boxCol..<(boxCol + 3) {
-                    let idx = r * 9 + c
-                    if cells[idx].value == nil {
-                        boxCells.append(idx)
-                    }
-                }
-            }
             for digit in 1...9 {
-                let spots = boxCells.filter { candidates[$0].contains(digit) }
-                if spots.count == 1, let idx = spots.first {
+                let bit: UInt16 = 1 << digit
+                var spot = -1
+                var count = 0
+                for r in boxRow..<(boxRow + 3) {
+                    for c in boxCol..<(boxCol + 3) {
+                        let idx = r * 9 + c
+                        if (candidateMasks[idx] & bit) != 0 {
+                            spot = idx
+                            count += 1
+                            if count > 1 { break }
+                        }
+                    }
+                    if count > 1 { break }
+                }
+                if count == 1 {
                     return SudokuHint(
-                        cellIndex: idx,
+                        cellIndex: spot,
                         digit: digit,
                         title: "Hidden Single",
                         explanation: "This is the only spot for \(digit) in this 3×3 box."
@@ -95,12 +125,22 @@ public enum HintEngine {
 
         // 4. Hidden Single in a row
         for row in 0..<9 {
-            let rowCells = (0..<9).map { row * 9 + $0 }.filter { cells[$0].value == nil }
+            let rowStart = row * 9
             for digit in 1...9 {
-                let spots = rowCells.filter { candidates[$0].contains(digit) }
-                if spots.count == 1, let idx = spots.first {
+                let bit: UInt16 = 1 << digit
+                var spot = -1
+                var count = 0
+                for col in 0..<9 {
+                    let idx = rowStart + col
+                    if (candidateMasks[idx] & bit) != 0 {
+                        spot = idx
+                        count += 1
+                        if count > 1 { break }
+                    }
+                }
+                if count == 1 {
                     return SudokuHint(
-                        cellIndex: idx,
+                        cellIndex: spot,
                         digit: digit,
                         title: "Hidden Single",
                         explanation: "This is the only spot for \(digit) in row \(row + 1)."
@@ -111,12 +151,21 @@ public enum HintEngine {
 
         // 5. Hidden Single in a column
         for col in 0..<9 {
-            let colCells = (0..<9).map { $0 * 9 + col }.filter { cells[$0].value == nil }
             for digit in 1...9 {
-                let spots = colCells.filter { candidates[$0].contains(digit) }
-                if spots.count == 1, let idx = spots.first {
+                let bit: UInt16 = 1 << digit
+                var spot = -1
+                var count = 0
+                for row in 0..<9 {
+                    let idx = row * 9 + col
+                    if (candidateMasks[idx] & bit) != 0 {
+                        spot = idx
+                        count += 1
+                        if count > 1 { break }
+                    }
+                }
+                if count == 1 {
                     return SudokuHint(
-                        cellIndex: idx,
+                        cellIndex: spot,
                         digit: digit,
                         title: "Hidden Single",
                         explanation: "This is the only spot for \(digit) in column \(col + 1)."
@@ -126,10 +175,10 @@ public enum HintEngine {
         }
 
         // 6. Fallback: pick empty cell with fewest remaining candidates
-        if let bestIdx = emptyIndices.min(by: { candidates[$0].count < candidates[$1].count }) {
-            let digit = cells[bestIdx].solution
+        if bestFallbackIdx >= 0 {
+            let digit = cells[bestFallbackIdx].solution
             return SudokuHint(
-                cellIndex: bestIdx,
+                cellIndex: bestFallbackIdx,
                 digit: digit,
                 title: "Next Best Move",
                 explanation: "Place \(digit) here to unlock the surrounding cells."

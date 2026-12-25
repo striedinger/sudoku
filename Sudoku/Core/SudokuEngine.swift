@@ -90,148 +90,166 @@ public enum SudokuEngine {
         return result.sorted()
     }
 
+    /// Precomputed row/col/box coordinates for O(1) lookup without division in tight solver loops.
+    private static let rowTable: [Int] = (0..<81).map { $0 / 9 }
+    private static let colTable: [Int] = (0..<81).map { $0 % 9 }
+    private static let boxTable: [Int] = (0..<81).map { ($0 / 27) * 3 + (($0 % 9) / 3) }
+
     /// Returns all peer cell indices (same row, column, or 3x3 box), excluding the cell itself.
     public static func peers(of index: Int) -> [Int] {
         guard (0..<81).contains(index) else { return [] }
         return peerTable[index]
     }
 
-    /// Validates whether a complete 81-element board is a valid Sudoku solution.
+    /// Validates whether a complete 81-element board is a valid Sudoku solution using bitmasks.
     public static func isValidCompleteBoard(_ board: [Int]) -> Bool {
         guard board.count == 81 else { return false }
-        let expected = Set(1...9)
+        let fullMask: UInt16 = 0x3FE
+        var rowMask = [UInt16](repeating: 0, count: 9)
+        var colMask = [UInt16](repeating: 0, count: 9)
+        var boxMask = [UInt16](repeating: 0, count: 9)
 
-        for r in 0..<9 {
-            let rowVals = Set((0..<9).map { board[r * 9 + $0] })
-            if rowVals != expected { return false }
+        for idx in 0..<81 {
+            let val = board[idx]
+            guard (1...9).contains(val) else { return false }
+            let bit: UInt16 = 1 << val
+            let r = rowTable[idx]
+            let c = colTable[idx]
+            let b = boxTable[idx]
+            if (rowMask[r] & bit) != 0 || (colMask[c] & bit) != 0 || (boxMask[b] & bit) != 0 {
+                return false
+            }
+            rowMask[r] |= bit
+            colMask[c] |= bit
+            boxMask[b] |= bit
         }
-        for c in 0..<9 {
-            let colVals = Set((0..<9).map { board[$0 * 9 + c] })
-            if colVals != expected { return false }
-        }
-        for br in stride(from: 0, to: 9, by: 3) {
-            for bc in stride(from: 0, to: 9, by: 3) {
-                var boxVals = Set<Int>()
-                for r in br..<(br + 3) {
-                    for c in bc..<(bc + 3) {
-                        boxVals.insert(board[r * 9 + c])
-                    }
-                }
-                if boxVals != expected { return false }
+
+        for i in 0..<9 {
+            if rowMask[i] != fullMask || colMask[i] != fullMask || boxMask[i] != fullMask {
+                return false
             }
         }
         return true
     }
 
-    /// Counts solutions up to `limit` using MRV (minimum remaining values) backtracking with bitmasks.
+    /// Counts solutions up to `limit` using MRV (minimum remaining values) backtracking
+    /// with bitmasks and an active empty-cell list for O(empty) scanning per node.
     public static func countSolutions(_ puzzle: [Int], limit: Int = 2) -> Int {
-        var board = puzzle
-        var rowMask = Array(repeating: 0, count: 9)
-        var colMask = Array(repeating: 0, count: 9)
-        var boxMask = Array(repeating: 0, count: 9)
+        guard puzzle.count == 81, limit > 0 else { return 0 }
+
+        var rowMask = [UInt16](repeating: 0, count: 9)
+        var colMask = [UInt16](repeating: 0, count: 9)
+        var boxMask = [UInt16](repeating: 0, count: 9)
+        var emptyCells: [Int] = []
+        emptyCells.reserveCapacity(64)
 
         for idx in 0..<81 {
-            let val = board[idx]
+            let val = puzzle[idx]
+            guard (0...9).contains(val) else { return 0 }
             if val != 0 {
-                let bit = 1 << val
-                let r = idx / 9
-                let c = idx % 9
-                let b = (r / 3) * 3 + (c / 3)
+                let bit: UInt16 = 1 << val
+                let r = rowTable[idx]
+                let c = colTable[idx]
+                let b = boxTable[idx]
                 if (rowMask[r] & bit) != 0 || (colMask[c] & bit) != 0 || (boxMask[b] & bit) != 0 {
                     return 0
                 }
                 rowMask[r] |= bit
                 colMask[c] |= bit
                 boxMask[b] |= bit
+            } else {
+                emptyCells.append(idx)
             }
         }
 
         var solutions = 0
         var steps = 0
         let maxSteps = 4_000
-        let fullMask = 0x3FE // bits 1...9
+        let fullMask: UInt16 = 0x3FE // bits 1...9
+        let totalEmpty = emptyCells.count
 
-        func backtrack() {
+        func backtrack(_ depth: Int) {
             if solutions >= limit || steps >= maxSteps { return }
+            if depth == totalEmpty {
+                solutions += 1
+                return
+            }
             steps += 1
 
-            // Pick empty cell with fewest valid candidates (MRV heuristic)
-            var bestIdx = -1
-            var bestCandidates = 0
+            // Pick remaining empty cell with fewest valid candidates (MRV heuristic)
+            var bestPos = depth
+            var bestCandidates: UInt16 = 0
             var minCount = 10
 
-            for idx in 0..<81 where board[idx] == 0 {
-                let r = idx / 9
-                let c = idx % 9
-                let b = (r / 3) * 3 + (c / 3)
-                let used = rowMask[r] | colMask[c] | boxMask[b]
+            for pos in depth..<totalEmpty {
+                let idx = emptyCells[pos]
+                let used = rowMask[rowTable[idx]] | colMask[colTable[idx]] | boxMask[boxTable[idx]]
                 let available = fullMask & ~used
                 let count = available.nonzeroBitCount
                 if count == 0 { return }
                 if count < minCount {
                     minCount = count
-                    bestIdx = idx
+                    bestPos = pos
                     bestCandidates = available
                     if count == 1 { break }
                 }
             }
 
-            if bestIdx == -1 {
-                solutions += 1
-                return
-            }
-
-            let r = bestIdx / 9
-            let c = bestIdx % 9
-            let b = (r / 3) * 3 + (c / 3)
+            emptyCells.swapAt(depth, bestPos)
+            let cellIdx = emptyCells[depth]
+            let r = rowTable[cellIdx]
+            let c = colTable[cellIdx]
+            let b = boxTable[cellIdx]
 
             var candidates = bestCandidates
             while candidates != 0 {
-                let bit = candidates & -candidates
+                let bit = candidates & (~candidates &+ 1)
                 candidates ^= bit
-                let digit = bit.trailingZeroBitCount
 
-                board[bestIdx] = digit
                 rowMask[r] |= bit
                 colMask[c] |= bit
                 boxMask[b] |= bit
 
-                backtrack()
+                backtrack(depth + 1)
 
-                board[bestIdx] = 0
                 rowMask[r] ^= bit
                 colMask[c] ^= bit
                 boxMask[b] ^= bit
 
-                if solutions >= limit || steps >= maxSteps { return }
+                if solutions >= limit || steps >= maxSteps {
+                    emptyCells.swapAt(depth, bestPos)
+                    return
+                }
             }
+
+            emptyCells.swapAt(depth, bestPos)
         }
 
-        backtrack()
+        backtrack(0)
         return steps >= maxSteps ? limit : solutions
     }
 
     // MARK: - Private Board Generation
 
     private static func generateCompleteBoard(using rng: inout SeededRNG) -> [Int] {
-        var board = Array(repeating: 0, count: 81)
-        var rowMask = Array(repeating: 0, count: 9)
-        var colMask = Array(repeating: 0, count: 9)
-        var boxMask = Array(repeating: 0, count: 9)
+        var board = [Int](repeating: 0, count: 81)
+        var rowMask = [UInt16](repeating: 0, count: 9)
+        var colMask = [UInt16](repeating: 0, count: 9)
+        var boxMask = [UInt16](repeating: 0, count: 9)
 
         @discardableResult
         func fill(_ idx: Int) -> Bool {
             if idx == 81 { return true }
-            let r = idx / 9
-            let c = idx % 9
-            let b = (r / 3) * 3 + (c / 3)
+            let r = rowTable[idx]
+            let c = colTable[idx]
+            let b = boxTable[idx]
             let used = rowMask[r] | colMask[c] | boxMask[b]
 
-            var digits = Array(1...9)
+            var digits = [1, 2, 3, 4, 5, 6, 7, 8, 9]
             digits.shuffle(using: &rng)
 
             for digit in digits {
-                let bit = 1 << digit
+                let bit: UInt16 = 1 << digit
                 if (used & bit) == 0 {
                     board[idx] = digit
                     rowMask[r] |= bit

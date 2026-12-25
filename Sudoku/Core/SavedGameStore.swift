@@ -157,10 +157,24 @@ public final class SavedGameStore {
     }
 
     private func isValidInProgress(_ state: SavedGameState) -> Bool {
-        let isValidStructure = state.cells.count == 81 &&
-            state.cells.enumerated().allSatisfy { offset, cell in
-                cell.index == offset && (1...9).contains(cell.solution)
+        guard state.cells.count == 81,
+              state.elapsedSeconds >= 0,
+              state.score >= 0,
+              state.mistakes >= 0,
+              state.combo >= 0 else {
+            return false
+        }
+        let isValidStructure = state.cells.enumerated().allSatisfy { offset, cell in
+            guard cell.index == offset, (1...9).contains(cell.solution) else { return false }
+            if let value = cell.value {
+                guard (1...9).contains(value), cell.notes.isEmpty else { return false }
+                if cell.isGiven && value != cell.solution { return false }
+            } else {
+                if cell.isGiven { return false }
+                guard cell.notes.allSatisfy({ (1...9).contains($0) }) else { return false }
             }
+            return true
+        }
         let isAlreadySolved = state.cells.allSatisfy { $0.value == $0.solution }
         return isValidStructure && !isAlreadySolved
     }

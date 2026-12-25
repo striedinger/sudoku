@@ -24,9 +24,13 @@ enum AppTab: String, CaseIterable, Identifiable {
     }
 }
 
-struct ActiveGamePresentation: Identifiable {
+struct ActiveGamePresentation: Identifiable, Equatable {
     let id = UUID()
     let viewModel: GameViewModel
+
+    static func == (lhs: ActiveGamePresentation, rhs: ActiveGamePresentation) -> Bool {
+        lhs.id == rhs.id
+    }
 }
 
 struct RootTabView: View {
@@ -34,46 +38,72 @@ struct RootTabView: View {
     let savedGameModel: SavedGameModel
     let gameCenter: GameCenterManager
     let settings: AppSettings
+    let puzzlePool: PuzzlePool
     @Binding var pendingDailyDeepLink: Bool
+    @Binding var pendingResumeDeepLink: Bool
 
     @State private var selectedTab: AppTab = .play
     @State private var activeGame: ActiveGamePresentation?
     @State private var pendingNewPuzzle: GeneratedPuzzle?
     @State private var showOverwriteAlert = false
-    @State private var puzzlePool = PuzzlePool()
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                switch selectedTab {
-                case .play:
-                    HomeView(
-                        scoresModel: scoresModel,
-                        savedGameModel: savedGameModel,
-                        puzzlePool: puzzlePool,
-                        settings: settings,
-                        onStartPuzzle: { requestStartNewGame($0) },
-                        onResumeSaved: { resumeSavedGame($0) }
-                    )
-                case .daily:
-                    DailyView(
-                        scoresModel: scoresModel,
-                        puzzlePool: puzzlePool,
-                        onStartPuzzle: { requestStartNewGame($0) }
-                    )
-                case .scores:
-                    TopScoresView(scoresModel: scoresModel, gameCenter: gameCenter)
+        ZStack {
+            ZStack(alignment: .bottom) {
+                Group {
+                    switch selectedTab {
+                    case .play:
+                        HomeView(
+                            scoresModel: scoresModel,
+                            savedGameModel: savedGameModel,
+                            puzzlePool: puzzlePool,
+                            settings: settings,
+                            onStartPuzzle: { requestStartNewGame($0) },
+                            onResumeSaved: { resumeSavedGame($0) }
+                        )
+                    case .daily:
+                        DailyView(
+                            scoresModel: scoresModel,
+                            puzzlePool: puzzlePool,
+                            onStartPuzzle: { requestStartNewGame($0) }
+                        )
+                    case .scores:
+                        TopScoresView(scoresModel: scoresModel, gameCenter: gameCenter)
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            FloatingLiquidGlassTabBar(selectedTab: $selectedTab)
-                .padding(.bottom, 10)
+                FloatingLiquidGlassTabBar(selectedTab: $selectedTab)
+                    .padding(.bottom, 10)
+            }
+            .background(AppPalette.canvas.ignoresSafeArea())
+            .accessibilityHidden(activeGame != nil)
+
+            // Direct in-tree presentation avoids UIHostingController + modal presentation
+            // allocation overhead so opening or resuming a board starts on frame 1.
+            if let presentation = activeGame {
+                GameView(
+                    viewModel: presentation.viewModel,
+                    onClose: {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            activeGame = nil
+                        }
+                    },
+                    onPlayAgain: {
+                        let difficulty = presentation.viewModel.difficulty
+                        let fresh = puzzlePool.nextPuzzle(for: difficulty)
+                        startNewGame(fresh)
+                    }
+                )
+                .id(presentation.id)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .bottom).combined(with: .opacity),
+                    removal: .opacity
+                ))
+                .zIndex(2)
+            }
         }
-        .background(AppPalette.canvas.ignoresSafeArea())
-        .task {
-            puzzlePool.warmUp()
-        }
+        .animation(.spring(response: 0.28, dampingFraction: 0.92), value: activeGame?.id)
         .onChange(of: pendingDailyDeepLink) { _, shouldOpen in
             guard shouldOpen else { return }
             pendingDailyDeepLink = false
@@ -83,6 +113,13 @@ struct RootTabView: View {
                 resumeSavedGame(saved)
             } else {
                 requestStartNewGame(puzzlePool.dailyPuzzle(for: today.date))
+            }
+        }
+        .onChange(of: pendingResumeDeepLink) { _, shouldResume in
+            guard shouldResume else { return }
+            pendingResumeDeepLink = false
+            if activeGame == nil, let saved = savedGameModel.savedGame {
+                resumeSavedGame(saved)
             }
         }
         .alert("Replace Current Game?", isPresented: $showOverwriteAlert) {
@@ -104,17 +141,6 @@ struct RootTabView: View {
                 Text("Your unfinished game will be lost.")
             }
         }
-        .fullScreenCover(item: $activeGame) { presentation in
-            GameView(
-                viewModel: presentation.viewModel,
-                onClose: { activeGame = nil },
-                onPlayAgain: {
-                    let difficulty = presentation.viewModel.difficulty
-                    let fresh = puzzlePool.nextPuzzle(for: difficulty)
-                    startNewGame(fresh)
-                }
-            )
-        }
     }
 
     private func requestStartNewGame(_ puzzle: GeneratedPuzzle) {
@@ -133,7 +159,9 @@ struct RootTabView: View {
             savedGameModel: savedGameModel,
             settings: settings
         )
-        activeGame = ActiveGamePresentation(viewModel: vm)
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.92)) {
+            activeGame = ActiveGamePresentation(viewModel: vm)
+        }
     }
 
     private func resumeSavedGame(_ saved: SavedGameState) {
@@ -143,7 +171,9 @@ struct RootTabView: View {
             savedGameModel: savedGameModel,
             settings: settings
         )
-        activeGame = ActiveGamePresentation(viewModel: vm)
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.92)) {
+            activeGame = ActiveGamePresentation(viewModel: vm)
+        }
     }
 }
 

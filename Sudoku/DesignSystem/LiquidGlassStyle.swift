@@ -202,3 +202,19 @@ public extension View {
         modifier(LiquidGlassSurface(shape: shape, tint: tint, interactive: interactive))
     }
 }
+
+/// Subtle, first-party Apple-style tactile press scale for buttons and pills.
+public struct TactileScaleButtonStyle: ButtonStyle {
+    let pressedScale: CGFloat
+
+    public init(pressedScale: CGFloat = 0.96) {
+        self.pressedScale = pressedScale
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1.0)
+            .opacity(configuration.isPressed ? 0.92 : 1.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.74), value: configuration.isPressed)
+    }
+}

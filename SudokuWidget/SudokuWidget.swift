@@ -1,9 +1,10 @@
-import WidgetKit
+import ActivityKit
 import SwiftUI
+import WidgetKit
 
 struct SudokuDailyEntry: TimelineEntry {
     let date: Date
-    let dayTitle: String
+    let dayNumber: Int
     let difficultyTitle: String
     let isCompleted: Bool
     let streak: Int
@@ -13,7 +14,7 @@ struct SudokuDailyProvider: TimelineProvider {
     func placeholder(in context: Context) -> SudokuDailyEntry {
         SudokuDailyEntry(
             date: Date(),
-            dayTitle: Date().formatted(.dateTime.month(.abbreviated).day()),
+            dayNumber: 120,
             difficultyTitle: "Medium",
             isCompleted: false,
             streak: 4
@@ -21,24 +22,27 @@ struct SudokuDailyProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SudokuDailyEntry) -> Void) {
-        completion(makeEntry(for: Date()))
+        completion(currentEntry())
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SudokuDailyEntry>) -> Void) {
-        let now = Date()
-        let entry = makeEntry(for: now)
-        let tomorrow = Calendar.current.startOfDay(
-            for: Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86_400)
-        )
-        completion(Timeline(entries: [entry], policy: .after(tomorrow)))
+        let entry = currentEntry()
+        let calendar = Calendar.current
+        let nextMidnight = calendar.nextDate(
+            after: Date(),
+            matching: DateComponents(hour: 0, minute: 1),
+            matchingPolicy: .nextTime
+        ) ?? Date().addingTimeInterval(3600)
+        completion(Timeline(entries: [entry], policy: .after(nextMidnight)))
     }
 
-    private func makeEntry(for date: Date) -> SudokuDailyEntry {
-        let info = SudokuEngine.dailyInfo(for: date)
+    private func currentEntry() -> SudokuDailyEntry {
+        let now = Date()
+        let info = SudokuEngine.dailyInfo(for: now)
         let snapshot = WidgetSharedStore.load()
         return SudokuDailyEntry(
-            date: date,
-            dayTitle: info.date.formatted(.dateTime.month(.abbreviated).day()),
+            date: now,
+            dayNumber: info.dayNumber,
             difficultyTitle: info.difficulty.title,
             isCompleted: snapshot.completedDailyKeys.contains(info.key),
             streak: snapshot.currentStreak
@@ -50,61 +54,53 @@ struct SudokuWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     let entry: SudokuDailyEntry
 
-    private var deepLinkURL: URL {
-        URL(string: "sudoku://daily")!
-    }
-
     var body: some View {
-        Group {
-            switch family {
-            case .systemSmall:
-                smallView
-            case .systemMedium:
-                mediumView
-            case .accessoryCircular:
-                circularView
-            case .accessoryRectangular:
-                rectangularView
-            default:
-                smallView
-            }
+        switch family {
+        case .systemSmall:
+            smallView
+        case .systemMedium:
+            mediumView
+        case .accessoryCircular:
+            accessoryCircularView
+        case .accessoryRectangular:
+            accessoryRectangularView
+        default:
+            smallView
         }
-        .widgetURL(deepLinkURL)
     }
 
     private var smallView: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("DAILY")
+                Text("SUDOKU")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                if entry.streak > 0 {
-                    Label("\(entry.streak)", systemImage: "flame.fill")
-                        .font(.caption2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.orange)
-                }
+                Image(systemName: entry.isCompleted ? "checkmark.circle.fill" : "circle.grid.3x3.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(entry.isCompleted ? Color.green : Color.accentColor)
             }
 
             Spacer()
 
-            Text(entry.dayTitle)
-                .font(.title3.weight(.semibold))
+            Text("Daily #\(entry.dayNumber)")
+                .font(.headline)
+                .foregroundStyle(.primary)
 
-            HStack(spacing: 5) {
-                if entry.isCompleted {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                    Text("Solved")
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(entry.difficultyTitle)
-                        .foregroundStyle(.secondary)
-                }
+            Text(entry.difficultyTitle)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 4) {
+                Image(systemName: "flame.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                Text("\(entry.streak)d streak")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
-            .font(.caption.weight(.medium))
         }
-        .padding(4)
+        .widgetURL(URL(string: "sudoku://daily"))
         .containerBackground(.fill.tertiary, for: .widget)
     }
 
@@ -115,78 +111,155 @@ struct SudokuWidgetEntryView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
 
-                Text(entry.dayTitle)
-                    .font(.title2.weight(.semibold))
+                Text("Daily #\(entry.dayNumber)")
+                    .font(.title3.weight(.bold))
 
-                HStack(spacing: 8) {
-                    Text(entry.difficultyTitle)
-                        .font(.subheadline)
+                Text(entry.difficultyTitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                HStack(spacing: 6) {
+                    Image(systemName: "flame.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                    Text("\(entry.streak) day streak")
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-
-                    if entry.streak > 0 {
-                        Label("\(entry.streak)d streak", systemImage: "flame.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.orange)
-                    }
                 }
             }
 
             Spacer()
 
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 Image(systemName: entry.isCompleted ? "checkmark.circle.fill" : "play.circle.fill")
-                    .font(.system(size: 36))
-                    .foregroundStyle(entry.isCompleted ? .green : .accentColor)
-
+                    .font(.system(size: 38))
+                    .foregroundStyle(entry.isCompleted ? Color.green : Color.accentColor)
                 Text(entry.isCompleted ? "Solved" : "Play")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(entry.isCompleted ? Color.green : Color.accentColor)
             }
-            .frame(width: 72)
+            .frame(width: 84)
         }
-        .padding(4)
+        .widgetURL(URL(string: "sudoku://daily"))
         .containerBackground(.fill.tertiary, for: .widget)
     }
 
-    private var circularView: some View {
+    private var accessoryCircularView: some View {
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 1) {
-                Image(systemName: entry.isCompleted ? "checkmark" : "grid")
-                    .font(.caption.weight(.bold))
-                Text("\(entry.streak)d")
-                    .font(.caption2.weight(.semibold).monospacedDigit())
+                Image(systemName: entry.isCompleted ? "checkmark" : "squareshape.split.3x3")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("\(entry.streak)")
+                    .font(.caption2.weight(.bold).monospacedDigit())
             }
         }
+        .widgetURL(URL(string: "sudoku://daily"))
         .containerBackground(.clear, for: .widget)
     }
 
-    private var rectangularView: some View {
+    private var accessoryRectangularView: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Image(systemName: entry.isCompleted ? "checkmark.circle.fill" : "calendar")
-                    .font(.caption2)
-                Text("Sudoku · \(entry.dayTitle)")
-                    .font(.caption.weight(.semibold))
-            }
-            Text(entry.isCompleted ? "Daily solved · \(entry.streak)d streak" : "\(entry.difficultyTitle) · Tap to play")
-                .font(.caption2)
+            Text("Sudoku · \(entry.difficultyTitle)")
+                .font(.headline)
+            Text(entry.isCompleted ? "Today solved · \(entry.streak)d streak" : "Daily #\(entry.dayNumber) ready")
+                .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        .widgetURL(URL(string: "sudoku://daily"))
         .containerBackground(.clear, for: .widget)
     }
 }
 
-@main
-struct SudokuWidget: Widget {
+struct SudokuDailyWidget: Widget {
     let kind = "SudokuDailyWidget"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: SudokuDailyProvider()) { entry in
             SudokuWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Puzzle of the Day")
-        .description("Track your daily Sudoku streak and jump straight into today's puzzle.")
+        .configurationDisplayName("Daily Sudoku")
+        .description("Track your daily streak and jump straight into today’s puzzle.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
+struct SudokuLiveActivityWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: SudokuActivityAttributes.self) { context in
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(context.attributes.isDaily ? "Daily · \(context.attributes.difficultyTitle)" : "Sudoku · \(context.attributes.difficultyTitle)")
+                        .font(.headline)
+                    ProgressView(value: Double(context.state.progressPercent), total: 100)
+                        .tint(.accentColor)
+                }
+
+                Spacer()
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    if context.state.isPaused {
+                        Text("Paused")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(context.attributes.startDate, style: .timer)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                    }
+                    Text("\(context.state.progressPercent)%")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
+            .widgetURL(URL(string: "sudoku://resume"))
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Text(context.attributes.difficultyTitle)
+                        .font(.subheadline.weight(.semibold))
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if context.state.isPaused {
+                        Text("Paused")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(context.attributes.startDate, style: .timer)
+                            .font(.subheadline.monospacedDigit())
+                    }
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack(spacing: 10) {
+                        ProgressView(value: Double(context.state.progressPercent), total: 100)
+                            .tint(.accentColor)
+                        Text("\(context.state.progressPercent)%")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } compactLeading: {
+                Image(systemName: "squareshape.split.3x3")
+                    .foregroundStyle(Color.accentColor)
+            } compactTrailing: {
+                Text("\(context.state.progressPercent)%")
+                    .font(.caption2.weight(.semibold).monospacedDigit())
+            } minimal: {
+                Image(systemName: "squareshape.split.3x3")
+                    .foregroundStyle(Color.accentColor)
+            }
+            .widgetURL(URL(string: "sudoku://resume"))
+        }
+    }
+}
+
+@main
+struct SudokuWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        SudokuDailyWidget()
+        SudokuLiveActivityWidget()
     }
 }

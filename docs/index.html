@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sudoku — Support</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #0071e3;
+      --border: rgba(0, 0, 0, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1c1c1e;
+        --text: #f5f5f7;
+        --muted: #98989d;
+        --accent: #0a84ff;
+        --border: rgba(255, 255, 255, 0.12);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 680px;
+      margin: 48px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 32px;
+    }
+    h1 {
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 26px 0 8px;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 0 0 16px;
+    }
+    li { margin-bottom: 8px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <h1>Sudoku Support</h1>
+      <p class="subtitle">Minimal, distraction-free Sudoku for iPhone and iPad.</p>
+
+      <h2>Quick Tips</h2>
+      <ul>
+        <li><strong>Fast Digit Lock:</strong> Long-press any digit key on the keypad to lock it, then tap cells to fill rapidly.</li>
+        <li><strong>One-Tap Auto-Notes:</strong> Long-press the <em>Draft</em> button to populate valid pencil marks for every empty cell (fully undoable).</li>
+        <li><strong>Zen Mode:</strong> Enable Zen Mode in Settings to hide the timer, score, and mistakes while you play.</li>
+        <li><strong>Daily Challenge &amp; Shortcuts:</strong> Say "Play Daily Sudoku" to Siri, search in Spotlight, or assign it to your Action Button.</li>
+      </ul>
+
+      <h2>Need Help or Found a Bug?</h2>
+      <p>For support, bug reports, or feedback, please email <a href="mailto:support@striedinger.com">support@striedinger.com</a> (update with your preferred support email before publishing).</p>
+    </div>
+    <footer>
+      <a href="./privacy.html">Privacy Policy</a>
+    </footer>
+  </main>
+</body>
+</html>

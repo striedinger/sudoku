@@ -82,10 +82,7 @@ public final class ScoreStore {
     public func topScores(for difficulty: Difficulty, limit: Int = 10) -> [ScoreEntry] {
         data.entries
             .filter { $0.difficulty == difficulty }
-            .sorted {
-                if $0.score != $1.score { return $0.score > $1.score }
-                return $0.elapsedSeconds < $1.elapsedSeconds
-            }
+            .sorted(by: Self.scoreRankOrder)
             .prefix(limit)
             .map { $0 }
     }
@@ -152,15 +149,20 @@ public final class ScoreStore {
         trimEntries()
     }
 
+    /// Strict total order so iCloud merges are commutative, associative, and idempotent.
+    private static func scoreRankOrder(_ lhs: ScoreEntry, _ rhs: ScoreEntry) -> Bool {
+        if lhs.score != rhs.score { return lhs.score > rhs.score }
+        if lhs.elapsedSeconds != rhs.elapsedSeconds { return lhs.elapsedSeconds < rhs.elapsedSeconds }
+        if lhs.date != rhs.date { return lhs.date < rhs.date }
+        return lhs.id.uuidString < rhs.id.uuidString
+    }
+
     private func trimEntries() {
         var kept: [ScoreEntry] = []
         for diff in Difficulty.allCases {
             let sorted = data.entries
                 .filter { $0.difficulty == diff }
-                .sorted {
-                    if $0.score != $1.score { return $0.score > $1.score }
-                    return $0.elapsedSeconds < $1.elapsedSeconds
-                }
+                .sorted(by: Self.scoreRankOrder)
             kept.append(contentsOf: sorted.prefix(maxEntriesPerDifficulty))
         }
         data.entries = kept

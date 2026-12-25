@@ -11,18 +11,29 @@ struct SettingsView: View {
                     Toggle("Highlight Mistakes", isOn: $settings.highlightMistakes)
                     Toggle("Auto-Prune Draft Notes", isOn: $settings.autoPruneNotes)
                     Toggle("3-Mistake Limit", isOn: $settings.threeMistakeLimit)
+                    Toggle("Zen Mode (Hide Timer & Score)", isOn: $settings.zenMode)
                 }
 
                 Section("Feedback") {
                     Toggle("Haptics", isOn: $settings.hapticsEnabled)
+                        .onChange(of: settings.hapticsEnabled) { _, enabled in
+                            if enabled {
+                                Haptics.toggleAction()
+                            }
+                        }
                     Toggle("Sound Effects", isOn: $settings.soundEnabled)
+                        .onChange(of: settings.soundEnabled) { _, enabled in
+                            if enabled {
+                                SoundEffects.toggleAction()
+                            }
+                        }
                 }
 
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Tips")
                             .font(.subheadline.weight(.semibold))
-                        Text("Long-press any number key to lock it for fast multi-cell entry. On iPad with a keyboard, use arrow keys, 1–9, D for Draft, H for Hint, and ⌘Z to Undo.")
+                        Text("Long-press any number key to lock it for fast multi-cell entry. Long-press Draft to auto-fill all valid pencil marks. On iPad with a keyboard, use arrow keys, 1–9, D or N for Draft, H for Hint, and Z to Undo.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -34,6 +45,7 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
+                        Haptics.toggleAction()
                         dismiss()
                     }
                     .fontWeight(.semibold)
