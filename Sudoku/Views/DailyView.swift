@@ -34,83 +34,83 @@ struct DailyView: View {
         ZStack {
             AppPalette.canvas.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                HStack {
-                    Text("Daily")
-                        .font(.system(size: 34, weight: .bold))
-                        .tracking(-0.4)
-                    Spacer()
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 16)
-
-                Spacer()
-
-                VStack(spacing: 26) {
-                    VStack(spacing: 8) {
-                        Text(info.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-
-                        Text("Puzzle #\(info.dayNumber)")
-                            .font(.system(size: 32, weight: .bold))
+            ScrollView {
+                VStack(spacing: 24) {
+                    HStack {
+                        Text("Daily")
+                            .font(.system(size: 34, weight: .bold))
                             .tracking(-0.4)
-
-                        Text(info.difficulty.title)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 5)
-                            .background(Color.accentColor.opacity(0.12), in: Capsule())
+                        Spacer()
                     }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 16)
 
-                    weekStrip
-
-                    HStack(spacing: 32) {
-                        VStack(spacing: 4) {
-                            Text("\(streak)")
-                                .font(.title2.weight(.semibold).monospacedDigit())
-                                .contentTransition(.numericText())
-                            Text("Day Streak")
-                                .font(.caption)
+                    VStack(spacing: 26) {
+                        VStack(spacing: 8) {
+                            Text(info.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                                .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.secondary)
+
+                            Text("Puzzle #\(info.dayNumber)")
+                                .font(.system(size: 32, weight: .bold))
+                                .tracking(-0.4)
+
+                            Text(info.difficulty.title)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.accentColor)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .background(Color.accentColor.opacity(0.12), in: Capsule())
                         }
 
-                        Divider()
-                            .frame(height: 32)
+                        weekStrip
 
-                        VStack(spacing: 4) {
-                            Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
-                                .font(.title2)
-                                .foregroundStyle(isCompleted ? Color.accentColor : Color.secondary.opacity(0.5))
-                                .contentTransition(.symbolEffect(.replace))
-                            Text(isCompleted ? "Solved" : "Unsolved")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 32) {
+                            VStack(spacing: 4) {
+                                Text("\(streak)")
+                                    .font(.title2.weight(.semibold).monospacedDigit())
+                                    .contentTransition(.numericText())
+                                Text("Day Streak")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Divider()
+                                .frame(height: 32)
+
+                            VStack(spacing: 4) {
+                                Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
+                                    .font(.title2)
+                                    .foregroundStyle(isCompleted ? Color.accentColor : Color.secondary.opacity(0.5))
+                                    .contentTransition(.symbolEffect(.replace))
+                                Text(isCompleted ? "Solved" : "Unsolved")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                    }
 
-                    Button {
-                        Haptics.buttonPress()
-                        onStartPuzzle(puzzlePool.dailyPuzzle(for: info.date))
-                    } label: {
-                        Text(isCompleted ? "Play Again" : "Play Today’s Puzzle")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(Color.accentColor, in: Capsule())
+                        Button {
+                            Haptics.buttonPress()
+                            onStartPuzzle(puzzlePool.dailyPuzzle(for: info.date))
+                        } label: {
+                            Text(isCompleted ? "Play Again" : "Play Today’s Puzzle")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 52)
+                                .background(Color.accentColor, in: Capsule())
+                        }
+                        .buttonStyle(TactileScaleButtonStyle())
                     }
-                    .buttonStyle(TactileScaleButtonStyle())
+                    .padding(24)
+                    .background(AppPalette.cardSurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .padding(.horizontal, 20)
                 }
-                .padding(24)
-                .background(AppPalette.cardSurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .padding(.horizontal, 20)
-
-                Spacer()
-                Spacer()
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 100)
             }
-            .frame(maxWidth: 600)
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 

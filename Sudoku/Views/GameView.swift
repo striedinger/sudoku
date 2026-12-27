@@ -15,7 +15,9 @@ struct GameView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let isLandscape = geo.size.width > geo.size.height && geo.size.width >= 560
+            // Use side-by-side layout on wide/landscape screens (including unfolded iPhone Duo & iPad)
+            let isLandscape = geo.size.width > geo.size.height && geo.size.width >= 540
+            let isCompactHeight = geo.size.height < 700
 
             ZStack {
                 AppPalette.canvas.ignoresSafeArea()
@@ -23,7 +25,7 @@ struct GameView: View {
                 if isLandscape {
                     landscapeBody(containerSize: geo.size)
                 } else {
-                    portraitBody
+                    portraitBody(containerSize: geo.size, isCompactHeight: isCompactHeight)
                 }
 
                 if viewModel.isPaused {
@@ -73,22 +75,26 @@ struct GameView: View {
 
     // MARK: - Portrait Layout
 
-    private var portraitBody: some View {
-        VStack(spacing: 0) {
+    private func portraitBody(containerSize: CGSize, isCompactHeight: Bool) -> some View {
+        let keypadMaxWidth: CGFloat = isRegularWidth ? 420 : 380
+        let horizontalPad: CGFloat = containerSize.width < 360 ? 12 : 20
+        let boardMaxWidth: CGFloat = isRegularWidth ? min(520, containerSize.height * 0.56) : .infinity
+
+        return VStack(spacing: 0) {
             topBar
                 .frame(maxWidth: isRegularWidth ? 560 : .infinity)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.horizontal, horizontalPad)
+                .padding(.top, isCompactHeight ? 4 : 8)
 
             if let hint = viewModel.activeHint {
                 hintBanner(hint)
                     .frame(maxWidth: isRegularWidth ? 540 : .infinity)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 10)
+                    .padding(.horizontal, horizontalPad)
+                    .padding(.top, isCompactHeight ? 6 : 10)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
-            Spacer(minLength: 14)
+            Spacer(minLength: isCompactHeight ? 8 : 14)
 
             SudokuBoardView(
                 cells: viewModel.cells,
@@ -100,33 +106,43 @@ struct GameView: View {
                 isPaused: viewModel.isPaused,
                 onSelect: { viewModel.selectCell($0) }
             )
-            .frame(maxWidth: isRegularWidth ? 520 : .infinity)
-            .padding(.horizontal, 20)
+            .frame(maxWidth: boardMaxWidth)
+            .padding(.horizontal, horizontalPad)
 
-            Spacer(minLength: 18)
+            Spacer(minLength: isCompactHeight ? 10 : 18)
 
-            LiquidGlassGroup(spacing: 12) {
-                VStack(spacing: 18) {
-                    actionCapsule
-                    numberPad
+            LiquidGlassGroup(spacing: isCompactHeight ? 8 : 12) {
+                VStack(spacing: isCompactHeight ? 12 : 18) {
+                    actionCapsule(compact: isCompactHeight)
+                    numberPad(compact: isCompactHeight)
                 }
+                .frame(maxWidth: keypadMaxWidth)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, isRegularWidth ? 24 : 16)
+            .padding(.horizontal, horizontalPad)
+            .padding(.bottom, isCompactHeight ? 10 : (isRegularWidth ? 24 : 16))
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.86), value: viewModel.activeHint)
     }
 
-    // MARK: - Landscape & iPad Split-View Layout
+    // MARK: - Landscape, Unfolded iPhone Duo & iPad Split-View Layout
 
     private func landscapeBody(containerSize: CGSize) -> some View {
-        let boardSide = min(containerSize.height - 84, containerSize.width * 0.52, 540)
-        return VStack(spacing: 10) {
-            topBar
-                .padding(.horizontal, 24)
-                .padding(.top, 6)
+        let isShort = containerSize.height < 460
+        let horizontalPad: CGFloat = containerSize.width < 680 ? 16 : 24
+        let columnSpacing: CGFloat = containerSize.width < 680 ? 16 : 28
+        let boardSide = min(
+            containerSize.height - (isShort ? 68 : 84),
+            containerSize.width * 0.50,
+            540
+        )
+        let controlsMaxWidth = min(380, max(240, containerSize.width - boardSide - horizontalPad * 2 - columnSpacing))
 
-            HStack(alignment: .center, spacing: 28) {
+        return VStack(spacing: isShort ? 6 : 10) {
+            topBar
+                .padding(.horizontal, horizontalPad)
+                .padding(.top, isShort ? 4 : 6)
+
+            HStack(alignment: .center, spacing: columnSpacing) {
                 SudokuBoardView(
                     cells: viewModel.cells,
                     selectedIndex: viewModel.selectedIndex,
@@ -137,27 +153,27 @@ struct GameView: View {
                     isPaused: viewModel.isPaused,
                     onSelect: { viewModel.selectCell($0) }
                 )
-                .frame(width: max(220, boardSide), height: max(220, boardSide))
+                .frame(width: max(200, boardSide), height: max(200, boardSide))
 
-                VStack(spacing: 16) {
+                VStack(spacing: isShort ? 10 : 16) {
                     if let hint = viewModel.activeHint {
                         hintBanner(hint)
-                            .frame(maxWidth: 360)
+                            .frame(maxWidth: controlsMaxWidth)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
 
-                    LiquidGlassGroup(spacing: 12) {
-                        VStack(spacing: 16) {
-                            actionCapsule
-                            numberPad
+                    LiquidGlassGroup(spacing: isShort ? 8 : 12) {
+                        VStack(spacing: isShort ? 10 : 16) {
+                            actionCapsule(compact: isShort)
+                            numberPad(compact: isShort)
                         }
                     }
                 }
-                .frame(maxWidth: 380)
+                .frame(maxWidth: controlsMaxWidth)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 12)
+            .padding(.horizontal, horizontalPad)
+            .padding(.bottom, isShort ? 8 : 12)
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.86), value: viewModel.activeHint)
     }
@@ -300,13 +316,14 @@ struct GameView: View {
 
     // MARK: - Floating Liquid Glass Action Capsule
 
-    private var actionCapsule: some View {
+    private func actionCapsule(compact: Bool = false) -> some View {
         HStack(spacing: 2) {
             actionButton(
                 title: "Undo",
                 systemImage: "arrow.uturn.backward",
                 isActive: false,
-                isDisabled: !viewModel.canUndo
+                isDisabled: !viewModel.canUndo,
+                compact: compact
             ) {
                 viewModel.undo()
             }
@@ -315,18 +332,20 @@ struct GameView: View {
                 title: "Erase",
                 systemImage: "eraser",
                 isActive: false,
-                isDisabled: !viewModel.canErase
+                isDisabled: !viewModel.canErase,
+                compact: compact
             ) {
                 viewModel.eraseSelected()
             }
 
-            draftActionButton
+            draftActionButton(compact: compact)
 
             actionButton(
                 title: "Hint",
                 systemImage: "lightbulb",
                 isActive: viewModel.activeHint != nil,
-                isDisabled: !viewModel.isActive
+                isDisabled: !viewModel.isActive,
+                compact: compact
             ) {
                 viewModel.requestHint()
             }
@@ -336,15 +355,16 @@ struct GameView: View {
     }
 
     /// Tap to toggle Draft mode; long-press to auto-fill all valid pencil marks.
-    private var draftActionButton: some View {
+    private func draftActionButton(compact: Bool) -> some View {
         VStack(spacing: 3) {
             Image(systemName: "pencil")
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: compact ? 13 : 14, weight: .medium))
             Text("Draft")
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: compact ? 10 : 11, weight: .medium))
         }
         .foregroundStyle(viewModel.isDraftMode ? Color.accentColor : Color.primary)
-        .frame(width: isRegularWidth ? 82 : 70, height: 44)
+        .frame(maxWidth: .infinity)
+        .frame(height: compact ? 40 : 44)
         .background {
             if viewModel.isDraftMode {
                 Capsule()
@@ -372,18 +392,20 @@ struct GameView: View {
         systemImage: String,
         isActive: Bool,
         isDisabled: Bool,
+        compact: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: compact ? 13 : 14, weight: .medium))
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: compact ? 10 : 11, weight: .medium))
             }
             .foregroundStyle(isActive ? Color.accentColor : Color.primary)
             .opacity(isDisabled ? 0.35 : 1.0)
-            .frame(width: isRegularWidth ? 82 : 70, height: 44)
+            .frame(maxWidth: .infinity)
+            .frame(height: compact ? 40 : 44)
             .background {
                 if isActive {
                     Capsule()
@@ -398,10 +420,11 @@ struct GameView: View {
 
     // MARK: - Two-Row Liquid Glass Number Pad (1–5 / 6–9) with Long-Press Digit Lock
 
-    private var numberPad: some View {
+    private func numberPad(compact: Bool = false) -> some View {
         let remaining = viewModel.remainingCounts
-        return VStack(spacing: 12) {
-            HStack(spacing: isRegularWidth ? 14 : 10) {
+        let keySpacing: CGFloat = compact ? 8 : (isRegularWidth ? 12 : 10)
+        return VStack(spacing: compact ? 8 : 12) {
+            HStack(spacing: keySpacing) {
                 ForEach(1...5, id: \.self) { digit in
                     DigitKeyButton(
                         digit: digit,
@@ -409,13 +432,14 @@ struct GameView: View {
                         isDraftMode: viewModel.isDraftMode,
                         isLocked: viewModel.lockedDigit == digit,
                         isRegularWidth: isRegularWidth,
+                        compact: compact,
                         onTap: { viewModel.tapDigitKey(digit) },
                         onLongPress: { viewModel.toggleDigitLock(digit) }
                     )
                 }
             }
 
-            HStack(spacing: isRegularWidth ? 14 : 10) {
+            HStack(spacing: keySpacing) {
                 ForEach(6...9, id: \.self) { digit in
                     DigitKeyButton(
                         digit: digit,
@@ -423,11 +447,13 @@ struct GameView: View {
                         isDraftMode: viewModel.isDraftMode,
                         isLocked: viewModel.lockedDigit == digit,
                         isRegularWidth: isRegularWidth,
+                        compact: compact,
                         onTap: { viewModel.tapDigitKey(digit) },
                         onLongPress: { viewModel.toggleDigitLock(digit) }
                     )
                 }
             }
+            .padding(.horizontal, compact ? 18 : 26)
         }
     }
 
@@ -588,6 +614,7 @@ private struct DigitKeyButton: View {
     let isDraftMode: Bool
     let isLocked: Bool
     let isRegularWidth: Bool
+    let compact: Bool
     let onTap: () -> Void
     let onLongPress: () -> Void
 
@@ -598,13 +625,12 @@ private struct DigitKeyButton: View {
     }
 
     var body: some View {
-        let keyWidth: CGFloat = isRegularWidth ? 72 : 60
-        let keyHeight: CGFloat = isRegularWidth ? 64 : 58
+        let keyHeight: CGFloat = compact ? 48 : (isRegularWidth ? 62 : 58)
 
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 1) {
                 Text("\(digit)")
-                    .font(.system(size: isRegularWidth ? 25 : 23, weight: isLocked ? .semibold : .regular))
+                    .font(.system(size: compact ? 20 : (isRegularWidth ? 24 : 23), weight: isLocked ? .semibold : .regular))
                     .foregroundStyle(isLocked ? Color.accentColor : Color.primary)
 
                 Text(remaining > 0 ? "\(remaining)" : "")
@@ -613,9 +639,10 @@ private struct DigitKeyButton: View {
                     .frame(height: 10)
             }
             .opacity(isExhausted ? 0.25 : 1.0)
-            .frame(width: keyWidth, height: keyHeight)
+            .frame(maxWidth: .infinity)
+            .frame(height: keyHeight)
             .liquidGlass(
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous),
+                in: RoundedRectangle(cornerRadius: compact ? 14 : 16, style: .continuous),
                 tint: isLocked ? .accentColor : nil,
                 interactive: true
             )
