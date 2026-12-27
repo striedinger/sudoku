@@ -44,6 +44,10 @@ public struct AppSettingsData: Codable, Equatable, Sendable {
 @MainActor
 @Observable
 public final class AppSettings {
+    /// Optional hook invoked whenever `hapticsEnabled` or `soundEnabled` initializes or changes,
+    /// keeping `SudokuCore` decoupled from UIKit/AVFoundation feedback implementations.
+    public static var onFeedbackSettingsChanged: (@MainActor (_ hapticsEnabled: Bool, _ soundEnabled: Bool) -> Void)?
+
     private let defaults: UserDefaults
     private let cloudStore: CloudKeyValueStore?
     private let storageKey: String
@@ -58,13 +62,13 @@ public final class AppSettings {
     }
     public var hapticsEnabled: Bool {
         didSet {
-            Haptics.isEnabled = hapticsEnabled
+            Self.onFeedbackSettingsChanged?(hapticsEnabled, soundEnabled)
             if !isApplyingRemote { persist() }
         }
     }
     public var soundEnabled: Bool {
         didSet {
-            SoundEffects.isEnabled = soundEnabled
+            Self.onFeedbackSettingsChanged?(hapticsEnabled, soundEnabled)
             if !isApplyingRemote { persist() }
         }
     }
@@ -101,8 +105,7 @@ public final class AppSettings {
         self.threeMistakeLimit = initial.threeMistakeLimit
         self.zenMode = initial.zenMode
 
-        Haptics.isEnabled = initial.hapticsEnabled
-        SoundEffects.isEnabled = initial.soundEnabled
+        Self.onFeedbackSettingsChanged?(initial.hapticsEnabled, initial.soundEnabled)
 
         if observeCloudChanges {
             syncObserver = NotificationCenter.default.addObserver(

@@ -8,29 +8,34 @@ public struct SudokuActivityAttributes: ActivityAttributes {
         public var progressPercent: Int
         public var isPaused: Bool
         public var elapsedSeconds: Int
+        public var timerStartDate: Date
 
-        public init(progressPercent: Int, isPaused: Bool, elapsedSeconds: Int) {
+        public init(
+            progressPercent: Int,
+            isPaused: Bool,
+            elapsedSeconds: Int,
+            timerStartDate: Date = Date()
+        ) {
             self.progressPercent = progressPercent
             self.isPaused = isPaused
             self.elapsedSeconds = elapsedSeconds
+            self.timerStartDate = timerStartDate
         }
     }
 
     public var difficultyTitle: String
     public var isDaily: Bool
-    public var startDate: Date
 
-    public init(difficultyTitle: String, isDaily: Bool, startDate: Date = Date()) {
+    public init(difficultyTitle: String, isDaily: Bool) {
         self.difficultyTitle = difficultyTitle
         self.isDaily = isDaily
-        self.startDate = startDate
     }
 }
 
 /// Manages the optional Lock Screen & Dynamic Island Live Activity for an in-progress puzzle.
 @MainActor
 public enum LiveActivityManager {
-    private static var currentActivity: Activity<SudokuActivityAttributes>?
+    private static var currentActivityID: String?
 
     public static func start(
         difficultyTitle: String,
@@ -39,45 +44,61 @@ public enum LiveActivityManager {
         elapsedSeconds: Int
     ) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        if currentActivityID != nil {
+            update(progressPercent: progressPercent, isPaused: false, elapsedSeconds: elapsedSeconds)
+            return
+        }
         endAll()
 
         let attributes = SudokuActivityAttributes(
             difficultyTitle: difficultyTitle,
-            isDaily: isDaily,
-            startDate: Date().addingTimeInterval(TimeInterval(-elapsedSeconds))
+            isDaily: isDaily
         )
         let state = SudokuActivityAttributes.ContentState(
             progressPercent: progressPercent,
             isPaused: false,
-            elapsedSeconds: elapsedSeconds
+            elapsedSeconds: elapsedSeconds,
+            timerStartDate: Date().addingTimeInterval(TimeInterval(-elapsedSeconds))
         )
         let content = ActivityContent(state: state, staleDate: nil)
-        currentActivity = try? Activity.request(
+        currentActivityID = (try? Activity.request(
             attributes: attributes,
             content: content,
             pushType: nil
-        )
+        ))?.id
     }
 
     public static func update(progressPercent: Int, isPaused: Bool, elapsedSeconds: Int) {
-        guard let activity = currentActivity else { return }
+        guard let id = currentActivityID else { return }
         let state = SudokuActivityAttributes.ContentState(
             progressPercent: progressPercent,
             isPaused: isPaused,
-            elapsedSeconds: elapsedSeconds
+            elapsedSeconds: elapsedSeconds,
+            timerStartDate: Date().addingTimeInterval(TimeInterval(-elapsedSeconds))
         )
-        let content = ActivityContent(state: state, staleDate: nil)
-        Task {
-            await activity.update(content)
-        }
+        updateActivity(id: id, state: state)
     }
 
     public static func endAll() {
-        let active = Activity<SudokuActivityAttributes>.activities
-        currentActivity = nil
-        guard !active.isEmpty else { return }
+        currentActivityID = nil
+        endAllActivities()
+    }
+
+    private nonisolated static func updateActivity(
+        id: String,
+        state: SudokuActivityAttributes.ContentState
+    ) {
         Task {
-            for activity in active {
+            let content = ActivityContent(state: state, staleDate: nil)
+            if let activity = Activity<SudokuActivityAttributes>.activities.first(where: { $0.id == id }) {
+                await activity.update(content)
+            }
+        }
+    }
+
+    private nonisolated static func endAllActivities() {
+        Task {
+            for activity in Activity<SudokuActivityAttributes>.activities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
         }

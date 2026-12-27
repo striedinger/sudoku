@@ -40,12 +40,16 @@ struct SudokuDailyProvider: TimelineProvider {
         let now = Date()
         let info = SudokuEngine.dailyInfo(for: now)
         let snapshot = WidgetSharedStore.load()
+        let liveStreak = SudokuEngine.dailyStreak(
+            completedDailyKeys: snapshot.completedDailyKeys,
+            asOf: now
+        )
         return SudokuDailyEntry(
             date: now,
             dayNumber: info.dayNumber,
             difficultyTitle: info.difficulty.title,
             isCompleted: snapshot.completedDailyKeys.contains(info.key),
-            streak: snapshot.currentStreak
+            streak: liveStreak
         )
     }
 }
@@ -205,7 +209,7 @@ struct SudokuLiveActivityWidget: Widget {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
                     } else {
-                        Text(context.attributes.startDate, style: .timer)
+                        Text(context.state.timerStartDate, style: .timer)
                             .font(.subheadline.weight(.semibold).monospacedDigit())
                     }
                     Text("\(context.state.progressPercent)%")
@@ -228,7 +232,7 @@ struct SudokuLiveActivityWidget: Widget {
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.secondary)
                     } else {
-                        Text(context.attributes.startDate, style: .timer)
+                        Text(context.state.timerStartDate, style: .timer)
                             .font(.subheadline.monospacedDigit())
                     }
                 }

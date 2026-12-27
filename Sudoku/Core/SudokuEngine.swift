@@ -16,16 +16,66 @@ public enum SudokuEngine {
 
         var removed = 0
         let targetHoles = difficulty.targetHoles
+        let fullMask: UInt16 = 0x3FE // bits 1...9
 
-        for idx in indices {
-            if removed >= targetHoles { break }
-            let backup = puzzle[idx]
-            puzzle[idx] = 0
+        // Maintain row/col/box occupancy masks and empty cell list incrementally on the stack
+        // with zero heap allocations across the entire digging loop.
+        withUnsafeTemporaryAllocation(of: UInt16.self, capacity: 27) { masks in
+            masks.initialize(repeating: fullMask)
+            let rowMask = masks.baseAddress!
+            let colMask = rowMask.advanced(by: 9)
+            let boxMask = rowMask.advanced(by: 18)
 
-            if countSolutions(puzzle, limit: 2) == 1 {
-                removed += 1
-            } else {
-                puzzle[idx] = backup
+            withUnsafeTemporaryAllocation(of: Int.self, capacity: 81) { emptyBuf in
+                let emptyCells = emptyBuf.baseAddress!
+                var emptyCount = 0
+
+                // Loop invariant: `puzzle` has a unique solution (`solution`).
+                // Therefore, removing `idx` preserves uniqueness iff no valid solution exists
+                // with `puzzle[idx] = d` for any `d != backup`.
+                for idx in indices {
+                    if removed >= targetHoles { break }
+
+                    let backup = puzzle[idx]
+                    let bit: UInt16 = 1 << backup
+                    let r = rowTable[idx]
+                    let c = colTable[idx]
+                    let b = boxTable[idx]
+
+                    puzzle[idx] = 0
+                    rowMask[r] ^= bit
+                    colMask[c] ^= bit
+                    boxMask[b] ^= bit
+
+                    let altCandidates = (fullMask & ~(rowMask[r] | colMask[c] | boxMask[b])) & ~bit
+
+                    let isUnique: Bool
+                    if altCandidates == 0 {
+                        // O(1) fast path: `idx` is already a naked single, so no alternative exists.
+                        isUnique = true
+                    } else {
+                        isUnique = !hasAlternativeSolution(
+                            at: idx,
+                            altCandidates: altCandidates,
+                            rowMask: rowMask,
+                            colMask: colMask,
+                            boxMask: boxMask,
+                            emptyCells: emptyCells,
+                            emptyCount: emptyCount
+                        )
+                    }
+
+                    if isUnique {
+                        emptyCells[emptyCount] = idx
+                        emptyCount += 1
+                        removed += 1
+                    } else {
+                        puzzle[idx] = backup
+                        rowMask[r] |= bit
+                        colMask[c] |= bit
+                        boxMask[b] |= bit
+                    }
+                }
             }
         }
 
@@ -70,6 +120,36 @@ public enum SudokuEngine {
         return generate(difficulty: info.difficulty, seed: seed, dailyKey: info.key)
     }
 
+    /// Computes the consecutive daily puzzle streak ending today (or yesterday if today isn't finished yet).
+    public static func dailyStreak(
+        completedDailyKeys: Set<String>,
+        asOf date: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Int {
+        var streak = 0
+        var cursor = calendar.startOfDay(for: date)
+
+        let todayKey = dailyInfo(for: cursor, calendar: calendar).key
+        if !completedDailyKeys.contains(todayKey) {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: cursor) else {
+                return 0
+            }
+            cursor = yesterday
+        }
+
+        while true {
+            let key = dailyInfo(for: cursor, calendar: calendar).key
+            if completedDailyKeys.contains(key) {
+                streak += 1
+                guard let prev = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+                cursor = prev
+            } else {
+                break
+            }
+        }
+        return streak
+    }
+
     private static let peerTable: [[Int]] = (0..<81).map { index in
         let row = index / 9
         let col = index % 9
@@ -105,169 +185,341 @@ public enum SudokuEngine {
     public static func isValidCompleteBoard(_ board: [Int]) -> Bool {
         guard board.count == 81 else { return false }
         let fullMask: UInt16 = 0x3FE
-        var rowMask = [UInt16](repeating: 0, count: 9)
-        var colMask = [UInt16](repeating: 0, count: 9)
-        var boxMask = [UInt16](repeating: 0, count: 9)
+        return withUnsafeTemporaryAllocation(of: UInt16.self, capacity: 27) { masks in
+            masks.initialize(repeating: 0)
+            let rowMask = masks.baseAddress!
+            let colMask = rowMask.advanced(by: 9)
+            let boxMask = rowMask.advanced(by: 18)
 
-        for idx in 0..<81 {
-            let val = board[idx]
-            guard (1...9).contains(val) else { return false }
-            let bit: UInt16 = 1 << val
-            let r = rowTable[idx]
-            let c = colTable[idx]
-            let b = boxTable[idx]
-            if (rowMask[r] & bit) != 0 || (colMask[c] & bit) != 0 || (boxMask[b] & bit) != 0 {
-                return false
-            }
-            rowMask[r] |= bit
-            colMask[c] |= bit
-            boxMask[b] |= bit
-        }
-
-        for i in 0..<9 {
-            if rowMask[i] != fullMask || colMask[i] != fullMask || boxMask[i] != fullMask {
-                return false
-            }
-        }
-        return true
-    }
-
-    /// Counts solutions up to `limit` using MRV (minimum remaining values) backtracking
-    /// with bitmasks and an active empty-cell list for O(empty) scanning per node.
-    public static func countSolutions(_ puzzle: [Int], limit: Int = 2) -> Int {
-        guard puzzle.count == 81, limit > 0 else { return 0 }
-
-        var rowMask = [UInt16](repeating: 0, count: 9)
-        var colMask = [UInt16](repeating: 0, count: 9)
-        var boxMask = [UInt16](repeating: 0, count: 9)
-        var emptyCells: [Int] = []
-        emptyCells.reserveCapacity(64)
-
-        for idx in 0..<81 {
-            let val = puzzle[idx]
-            guard (0...9).contains(val) else { return 0 }
-            if val != 0 {
+            for idx in 0..<81 {
+                let val = board[idx]
+                guard (1...9).contains(val) else { return false }
                 let bit: UInt16 = 1 << val
                 let r = rowTable[idx]
                 let c = colTable[idx]
                 let b = boxTable[idx]
-                if (rowMask[r] & bit) != 0 || (colMask[c] & bit) != 0 || (boxMask[b] & bit) != 0 {
-                    return 0
+                if ((rowMask[r] | colMask[c] | boxMask[b]) & bit) != 0 {
+                    return false
                 }
                 rowMask[r] |= bit
                 colMask[c] |= bit
                 boxMask[b] |= bit
-            } else {
-                emptyCells.append(idx)
             }
-        }
 
-        var solutions = 0
-        var steps = 0
-        let maxSteps = 4_000
-        let fullMask: UInt16 = 0x3FE // bits 1...9
-        let totalEmpty = emptyCells.count
-
-        func backtrack(_ depth: Int) {
-            if solutions >= limit || steps >= maxSteps { return }
-            if depth == totalEmpty {
-                solutions += 1
-                return
-            }
-            steps += 1
-
-            // Pick remaining empty cell with fewest valid candidates (MRV heuristic)
-            var bestPos = depth
-            var bestCandidates: UInt16 = 0
-            var minCount = 10
-
-            for pos in depth..<totalEmpty {
-                let idx = emptyCells[pos]
-                let used = rowMask[rowTable[idx]] | colMask[colTable[idx]] | boxMask[boxTable[idx]]
-                let available = fullMask & ~used
-                let count = available.nonzeroBitCount
-                if count == 0 { return }
-                if count < minCount {
-                    minCount = count
-                    bestPos = pos
-                    bestCandidates = available
-                    if count == 1 { break }
+            for i in 0..<9 {
+                if rowMask[i] != fullMask || colMask[i] != fullMask || boxMask[i] != fullMask {
+                    return false
                 }
             }
-
-            emptyCells.swapAt(depth, bestPos)
-            let cellIdx = emptyCells[depth]
-            let r = rowTable[cellIdx]
-            let c = colTable[cellIdx]
-            let b = boxTable[cellIdx]
-
-            var candidates = bestCandidates
-            while candidates != 0 {
-                let bit = candidates & (~candidates &+ 1)
-                candidates ^= bit
-
-                rowMask[r] |= bit
-                colMask[c] |= bit
-                boxMask[b] |= bit
-
-                backtrack(depth + 1)
-
-                rowMask[r] ^= bit
-                colMask[c] ^= bit
-                boxMask[b] ^= bit
-
-                if solutions >= limit || steps >= maxSteps {
-                    emptyCells.swapAt(depth, bestPos)
-                    return
-                }
-            }
-
-            emptyCells.swapAt(depth, bestPos)
+            return true
         }
-
-        backtrack(0)
-        return steps >= maxSteps ? limit : solutions
     }
 
-    // MARK: - Private Board Generation
+    /// Counts solutions exactly up to `limit` using zero-allocation MRV (minimum remaining values)
+    /// backtracking with stack-allocated bitmasks and active empty-cell list.
+    public static func countSolutions(_ puzzle: [Int], limit: Int = 2) -> Int {
+        guard puzzle.count == 81, limit > 0 else { return 0 }
+
+        return withUnsafeTemporaryAllocation(of: UInt16.self, capacity: 27) { masks in
+            masks.initialize(repeating: 0)
+            let rowMask = masks.baseAddress!
+            let colMask = rowMask.advanced(by: 9)
+            let boxMask = rowMask.advanced(by: 18)
+
+            return withUnsafeTemporaryAllocation(of: Int.self, capacity: 81) { emptyBuf in
+                let emptyCells = emptyBuf.baseAddress!
+                var totalEmpty = 0
+
+                for idx in 0..<81 {
+                    let val = puzzle[idx]
+                    guard (0...9).contains(val) else { return 0 }
+                    if val != 0 {
+                        let bit: UInt16 = 1 << val
+                        let r = rowTable[idx]
+                        let c = colTable[idx]
+                        let b = boxTable[idx]
+                        if ((rowMask[r] | colMask[c] | boxMask[b]) & bit) != 0 {
+                            return 0
+                        }
+                        rowMask[r] |= bit
+                        colMask[c] |= bit
+                        boxMask[b] |= bit
+                    } else {
+                        emptyCells[totalEmpty] = idx
+                        totalEmpty += 1
+                    }
+                }
+
+                var solutions = 0
+                solveMRV(
+                    depth: 0,
+                    totalEmpty: totalEmpty,
+                    limit: limit,
+                    rowMask: rowMask,
+                    colMask: colMask,
+                    boxMask: boxMask,
+                    emptyCells: emptyCells,
+                    solutions: &solutions
+                )
+                return solutions
+            }
+        }
+    }
+
+    // MARK: - Private Solver & Board Generation
+
+    /// Checks whether any valid solution exists that assigns a digit in `altCandidates` to `cellIdx`.
+    private static func hasAlternativeSolution(
+        at cellIdx: Int,
+        altCandidates: UInt16,
+        rowMask: UnsafeMutablePointer<UInt16>,
+        colMask: UnsafeMutablePointer<UInt16>,
+        boxMask: UnsafeMutablePointer<UInt16>,
+        emptyCells: UnsafeMutablePointer<Int>,
+        emptyCount: Int
+    ) -> Bool {
+        let r = rowTable[cellIdx]
+        let c = colTable[cellIdx]
+        let b = boxTable[cellIdx]
+
+        var candidates = altCandidates
+        var found = 0
+
+        while candidates != 0 {
+            let bit = candidates & (~candidates &+ 1)
+            candidates ^= bit
+
+            rowMask[r] |= bit
+            colMask[c] |= bit
+            boxMask[b] |= bit
+
+            solveMRV(
+                depth: 0,
+                totalEmpty: emptyCount,
+                limit: 1,
+                rowMask: rowMask,
+                colMask: colMask,
+                boxMask: boxMask,
+                emptyCells: emptyCells,
+                solutions: &found
+            )
+
+            rowMask[r] ^= bit
+            colMask[c] ^= bit
+            boxMask[b] ^= bit
+
+            if found > 0 { return true }
+        }
+        return false
+    }
+
+    private static func solveMRV(
+        depth: Int,
+        totalEmpty: Int,
+        limit: Int,
+        rowMask: UnsafeMutablePointer<UInt16>,
+        colMask: UnsafeMutablePointer<UInt16>,
+        boxMask: UnsafeMutablePointer<UInt16>,
+        emptyCells: UnsafeMutablePointer<Int>,
+        solutions: inout Int
+    ) {
+        if depth == totalEmpty {
+            solutions += 1
+            return
+        }
+
+        let fullMask: UInt16 = 0x3FE
+        var bestPos = depth
+        var bestCandidates: UInt16 = 0
+        var minCount = 10
+
+        for pos in depth..<totalEmpty {
+            let idx = emptyCells[pos]
+            let used = rowMask[rowTable[idx]] | colMask[colTable[idx]] | boxMask[boxTable[idx]]
+            let available = fullMask & ~used
+            let count = available.nonzeroBitCount
+            if count == 0 { return }
+            if count < minCount {
+                minCount = count
+                bestPos = pos
+                bestCandidates = available
+                if count == 1 { break }
+            }
+        }
+
+        let cellIdx = emptyCells[bestPos]
+        emptyCells[bestPos] = emptyCells[depth]
+        emptyCells[depth] = cellIdx
+
+        let r = rowTable[cellIdx]
+        let c = colTable[cellIdx]
+        let b = boxTable[cellIdx]
+
+        var candidates = bestCandidates
+        while candidates != 0 {
+            let bit = candidates & (~candidates &+ 1)
+            candidates ^= bit
+
+            rowMask[r] |= bit
+            colMask[c] |= bit
+            boxMask[b] |= bit
+
+            solveMRV(
+                depth: depth + 1,
+                totalEmpty: totalEmpty,
+                limit: limit,
+                rowMask: rowMask,
+                colMask: colMask,
+                boxMask: boxMask,
+                emptyCells: emptyCells,
+                solutions: &solutions
+            )
+
+            rowMask[r] ^= bit
+            colMask[c] ^= bit
+            boxMask[b] ^= bit
+
+            if solutions >= limit {
+                emptyCells[depth] = emptyCells[bestPos]
+                emptyCells[bestPos] = cellIdx
+                return
+            }
+        }
+
+        emptyCells[depth] = emptyCells[bestPos]
+        emptyCells[bestPos] = cellIdx
+    }
 
     private static func generateCompleteBoard(using rng: inout SeededRNG) -> [Int] {
         var board = [Int](repeating: 0, count: 81)
-        var rowMask = [UInt16](repeating: 0, count: 9)
-        var colMask = [UInt16](repeating: 0, count: 9)
-        var boxMask = [UInt16](repeating: 0, count: 9)
+        let fullMask: UInt16 = 0x3FE
 
-        @discardableResult
-        func fill(_ idx: Int) -> Bool {
-            if idx == 81 { return true }
-            let r = rowTable[idx]
-            let c = colTable[idx]
-            let b = boxTable[idx]
-            let used = rowMask[r] | colMask[c] | boxMask[b]
+        withUnsafeTemporaryAllocation(of: UInt16.self, capacity: 27) { masks in
+            masks.initialize(repeating: 0)
+            let rowMask = masks.baseAddress!
+            let colMask = rowMask.advanced(by: 9)
+            let boxMask = rowMask.advanced(by: 18)
 
+            // 1. Fill the 3 independent diagonal 3x3 boxes (0, 4, 8) in O(1) with zero conflicts.
             var digits = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-            digits.shuffle(using: &rng)
-
-            for digit in digits {
-                let bit: UInt16 = 1 << digit
-                if (used & bit) == 0 {
-                    board[idx] = digit
-                    rowMask[r] |= bit
-                    colMask[c] |= bit
-                    boxMask[b] |= bit
-
-                    if fill(idx + 1) { return true }
-
-                    board[idx] = 0
-                    rowMask[r] ^= bit
-                    colMask[c] ^= bit
-                    boxMask[b] ^= bit
+            for diag in 0..<3 {
+                digits.shuffle(using: &rng)
+                let baseRow = diag * 3
+                let baseCol = diag * 3
+                var k = 0
+                for dr in 0..<3 {
+                    for dc in 0..<3 {
+                        let r = baseRow + dr
+                        let c = baseCol + dc
+                        let idx = r * 9 + c
+                        let d = digits[k]
+                        k += 1
+                        let bit: UInt16 = 1 << d
+                        board[idx] = d
+                        rowMask[r] |= bit
+                        colMask[c] |= bit
+                        boxMask[boxTable[idx]] |= bit
+                    }
                 }
             }
-            return false
+
+            // 2. Collect the remaining 54 empty cells and fill with randomized MRV backtracking.
+            withUnsafeTemporaryAllocation(of: Int.self, capacity: 54) { emptyBuf in
+                let emptyCells = emptyBuf.baseAddress!
+                var totalEmpty = 0
+                for idx in 0..<81 where board[idx] == 0 {
+                    emptyCells[totalEmpty] = idx
+                    totalEmpty += 1
+                }
+
+                @discardableResult
+                func fill(_ depth: Int) -> Bool {
+                    if depth == totalEmpty { return true }
+
+                    var bestPos = depth
+                    var bestCandidates: UInt16 = 0
+                    var minCount = 10
+
+                    for pos in depth..<totalEmpty {
+                        let idx = emptyCells[pos]
+                        let used = rowMask[rowTable[idx]] | colMask[colTable[idx]] | boxMask[boxTable[idx]]
+                        let available = fullMask & ~used
+                        let count = available.nonzeroBitCount
+                        if count == 0 { return false }
+                        if count < minCount {
+                            minCount = count
+                            bestPos = pos
+                            bestCandidates = available
+                            if count == 1 { break }
+                        }
+                    }
+
+                    let cellIdx = emptyCells[bestPos]
+                    emptyCells[bestPos] = emptyCells[depth]
+                    emptyCells[depth] = cellIdx
+
+                    let r = rowTable[cellIdx]
+                    let c = colTable[cellIdx]
+                    let b = boxTable[cellIdx]
+
+                    // Extract available digits into a tiny local tuple/stack buffer and Fisher-Yates shuffle.
+                    var localDigits = (0, 0, 0, 0, 0, 0, 0, 0, 0)
+                    var count = 0
+                    var cand = bestCandidates
+                    withUnsafeMutablePointer(to: &localDigits) { ptr in
+                        ptr.withMemoryRebound(to: Int.self, capacity: 9) { buf in
+                            while cand != 0 {
+                                let bit = cand & (~cand &+ 1)
+                                cand ^= bit
+                                buf[count] = bit.trailingZeroBitCount
+                                count += 1
+                            }
+                            if count > 1 {
+                                for i in stride(from: count - 1, through: 1, by: -1) {
+                                    let j = Int(rng.next() % UInt64(i + 1))
+                                    let tmp = buf[i]
+                                    buf[i] = buf[j]
+                                    buf[j] = tmp
+                                }
+                            }
+                        }
+                    }
+
+                    var solved = false
+                    withUnsafePointer(to: &localDigits) { ptr in
+                        ptr.withMemoryRebound(to: Int.self, capacity: 9) { buf in
+                            for i in 0..<count {
+                                let digit = buf[i]
+                                let bit: UInt16 = 1 << digit
+                                board[cellIdx] = digit
+                                rowMask[r] |= bit
+                                colMask[c] |= bit
+                                boxMask[b] |= bit
+
+                                if fill(depth + 1) {
+                                    solved = true
+                                    return
+                                }
+
+                                board[cellIdx] = 0
+                                rowMask[r] ^= bit
+                                colMask[c] ^= bit
+                                boxMask[b] ^= bit
+                            }
+                        }
+                    }
+
+                    if !solved {
+                        emptyCells[depth] = emptyCells[bestPos]
+                        emptyCells[bestPos] = cellIdx
+                    }
+                    return solved
+                }
+
+                fill(0)
+            }
         }
 
-        fill(0)
         return board
     }
 }

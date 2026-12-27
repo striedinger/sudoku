@@ -70,4 +70,60 @@ final class SudokuCoreTests: XCTestCase {
         XCTAssertTrue(reloaded.isDailyCompleted(for: "2026-12-13"))
         XCTAssertEqual(reloaded.currentDailyStreak(asOf: dec13, calendar: calendar), 2)
     }
+
+    func testCountSolutionsExactnessOnHardAndUnsolvableBoards() {
+        // Arto Inkala's famous hard Sudoku (known unique solution)
+        let inkala = [
+            8,0,0, 0,0,0, 0,0,0,
+            0,0,3, 6,0,0, 0,0,0,
+            0,7,0, 0,9,0, 2,0,0,
+            0,5,0, 0,0,7, 0,0,0,
+            0,0,0, 0,4,5, 7,0,0,
+            0,0,0, 1,0,0, 0,3,0,
+            0,0,1, 0,0,0, 0,6,8,
+            0,0,8, 5,0,0, 0,1,0,
+            0,9,0, 0,0,0, 4,0,0
+        ]
+        XCTAssertEqual(SudokuEngine.countSolutions(inkala, limit: 2), 1)
+
+        var unsolvable = inkala
+        // In Inkala's unique solution, (0,1) is 1; placing 2 is locally conflict-free but globally unsolvable.
+        unsolvable[1] = 2
+        XCTAssertEqual(SudokuEngine.countSolutions(unsolvable, limit: 1), 0)
+    }
+
+    func testSavedGameStoreRejectsCorruptedSolutionBoard() {
+        let suiteName = "com.sudoku.tests.bad.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = SavedGameStore(defaults: defaults, cloudStore: nil, syncOnInit: false)
+        let badCells = (0..<81).map { idx in
+            SudokuCell(index: idx, value: idx == 0 ? nil : 1, solution: 1, isGiven: false)
+        }
+        store.save(SavedGameState(
+            difficulty: .easy,
+            dailyKey: nil,
+            cells: badCells,
+            elapsedSeconds: 10,
+            score: 0,
+            combo: 0,
+            mistakes: 0,
+            scoredCellIndices: []
+        ))
+        XCTAssertNil(store.load())
+    }
+
+    func testLiveDailyStreakResetsAfterMissedDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let dec12 = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12))!
+        let dec13 = calendar.date(from: DateComponents(year: 2026, month: 12, day: 13))!
+        let dec14 = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14))!
+
+        let keys: Set<String> = ["2026-12-11", "2026-12-12"]
+        XCTAssertEqual(ScoreStore.currentDailyStreak(completedDailyKeys: keys, asOf: dec12, calendar: calendar), 2)
+        XCTAssertEqual(ScoreStore.currentDailyStreak(completedDailyKeys: keys, asOf: dec13, calendar: calendar), 2)
+        XCTAssertEqual(ScoreStore.currentDailyStreak(completedDailyKeys: keys, asOf: dec14, calendar: calendar), 0)
+    }
 }

@@ -107,28 +107,16 @@ public final class ScoreStore {
 
     /// Consecutive daily puzzles completed ending today (or yesterday if today isn't finished yet).
     public func currentDailyStreak(asOf date: Date = Date(), calendar: Calendar = .current) -> Int {
-        var streak = 0
-        var cursor = calendar.startOfDay(for: date)
+        Self.currentDailyStreak(completedDailyKeys: data.completedDailyKeys, asOf: date, calendar: calendar)
+    }
 
-        let todayKey = SudokuEngine.dailyInfo(for: cursor, calendar: calendar).key
-        if !data.completedDailyKeys.contains(todayKey) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: cursor) else {
-                return 0
-            }
-            cursor = yesterday
-        }
-
-        while true {
-            let key = SudokuEngine.dailyInfo(for: cursor, calendar: calendar).key
-            if data.completedDailyKeys.contains(key) {
-                streak += 1
-                guard let prev = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
-                cursor = prev
-            } else {
-                break
-            }
-        }
-        return streak
+    /// Pure streak calculation from a set of completed daily keys (`YYYY-MM-DD`).
+    public static func currentDailyStreak(
+        completedDailyKeys: Set<String>,
+        asOf date: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Int {
+        SudokuEngine.dailyStreak(completedDailyKeys: completedDailyKeys, asOf: date, calendar: calendar)
     }
 
     public func clearAll() {

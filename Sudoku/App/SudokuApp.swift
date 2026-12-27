@@ -11,6 +11,13 @@ struct SudokuApp: App {
     @State private var pendingResumeDeepLink = false
     @State private var showSplash = true
 
+    init() {
+        AppSettings.onFeedbackSettingsChanged = { hapticsEnabled, soundEnabled in
+            Haptics.isEnabled = hapticsEnabled
+            SoundEffects.isEnabled = soundEnabled
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
@@ -64,7 +71,9 @@ struct SudokuApp: App {
                     }
                 }
 
-                // Warm up audio & haptics off-critical-path once Home is visible.
+                // Sync initial feedback toggles & warm up audio/haptics off-critical-path once Home is visible.
+                Haptics.isEnabled = settings.hapticsEnabled
+                SoundEffects.isEnabled = settings.soundEnabled
                 SoundEffects.prepare()
                 Haptics.prepare()
 

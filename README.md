@@ -17,7 +17,7 @@ A minimal, first-party Apple-style Sudoku app for iOS built with SwiftUI, Liquid
 
 ## Xcode & App Store Connect Setup
 1. Open `Sudoku.xcodeproj` in Xcode and select your **Team** under **Signing & Capabilities** for both the **Sudoku** and **SudokuWidgetExtension** targets.
-2. Verify **iCloud → Key-value storage** is enabled on **Sudoku** and **App Groups → `group.com.sudoku.liquidglass`** is enabled on both **Sudoku** and **SudokuWidgetExtension** (entitlements are preconfigured in `Sudoku/Sudoku.entitlements` and `SudokuWidget/SudokuWidget.entitlements`).
+2. Verify **iCloud → Key-value storage** is enabled on **Sudoku** and **App Groups → `group.com.striedinger.sudoku`** is enabled on both **Sudoku** and **SudokuWidgetExtension** (entitlements are preconfigured in `Sudoku/Sudoku.entitlements` and `SudokuWidget/SudokuWidget.entitlements`).
 3. Add the **Game Center** capability under **Signing & Capabilities**, then configure these IDs in App Store Connect:
    - **Leaderboards**: `sudoku.easy.score`, `sudoku.medium.score`, `sudoku.hard.score`, `sudoku.daily.score` (Daily Recurring)
    - **Achievements**: `sudoku.ach.firstSolve`, `sudoku.ach.cleanSolve`, `sudoku.ach.hardMaster`, `sudoku.ach.dailyStreak7`

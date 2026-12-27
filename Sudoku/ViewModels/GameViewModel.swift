@@ -149,6 +149,7 @@ public final class GameViewModel {
     public private(set) var mistakes: Int = 0
     public private(set) var completionBonus: Int = 0
 
+    private let maxUndoDepth = 500
     private var undoStack: [UndoSnapshot] = []
     private var scoredCellIndices: Set<Int> = []
     private var hasUserInteracted: Bool = false
@@ -540,6 +541,9 @@ public final class GameViewModel {
         scoredCellIndices = snapshot.scoredCellIndices
         recomputeRemainingCounts()
         activeHint = nil
+        clearPulseTask?.cancel()
+        clearPulseTask = nil
+        recentlyClearedIndices = []
         Haptics.toggleAction()
         SoundEffects.toggleAction()
         persistProgress()
@@ -560,10 +564,15 @@ public final class GameViewModel {
     }
 
     private func recomputeRemainingCounts() {
-        var counts = Dictionary(uniqueKeysWithValues: (1...9).map { ($0, 9) })
-        for cell in cells {
+        var counts = remainingCounts
+        for digit in 1...9 {
+            counts[digit] = 9
+        }
+        for idx in 0..<cells.count {
+            let cell = cells[idx]
             if let val = cell.value, val == cell.solution {
-                counts[val, default: 0] = max(0, counts[val, default: 0] - 1)
+                let current = counts[val] ?? 0
+                counts[val] = current > 0 ? current - 1 : 0
             }
         }
         remainingCounts = counts
@@ -578,33 +587,63 @@ public final class GameViewModel {
         var clearedIndices = Set<Int>()
         var unitCount = 0
 
-        let rowIndices = (0..<9).map { row * 9 + $0 }
-        if rowIndices.allSatisfy({ cells[$0].value == cells[$0].solution }) {
-            clearedIndices.formUnion(rowIndices)
-            unitCount += 1
-        }
-
-        let colIndices = (0..<9).map { $0 * 9 + col }
-        if colIndices.allSatisfy({ cells[$0].value == cells[$0].solution }) {
-            clearedIndices.formUnion(colIndices)
-            unitCount += 1
-        }
-
-        var boxIndices: [Int] = []
-        for r in boxRow..<(boxRow + 3) {
-            for c in boxCol..<(boxCol + 3) {
-                boxIndices.append(r * 9 + c)
+        let rowStart = row * 9
+        var rowSolved = true
+        for c in 0..<9 {
+            let i = rowStart + c
+            if cells[i].value != cells[i].solution {
+                rowSolved = false
+                break
             }
         }
-        if boxIndices.allSatisfy({ cells[$0].value == cells[$0].solution }) {
-            clearedIndices.formUnion(boxIndices)
+        if rowSolved {
+            for c in 0..<9 { clearedIndices.insert(rowStart + c) }
             unitCount += 1
         }
 
-        let digitIndices = cells.indices.filter { cells[$0].solution == digit }
-        let clearedDigit = digitIndices.allSatisfy { cells[$0].value == digit }
+        var colSolved = true
+        for r in 0..<9 {
+            let i = r * 9 + col
+            if cells[i].value != cells[i].solution {
+                colSolved = false
+                break
+            }
+        }
+        if colSolved {
+            for r in 0..<9 { clearedIndices.insert(r * 9 + col) }
+            unitCount += 1
+        }
+
+        var boxSolved = true
+        boxLoop: for dr in 0..<3 {
+            let base = (boxRow + dr) * 9 + boxCol
+            for dc in 0..<3 {
+                let i = base + dc
+                if cells[i].value != cells[i].solution {
+                    boxSolved = false
+                    break boxLoop
+                }
+            }
+        }
+        if boxSolved {
+            for dr in 0..<3 {
+                let base = (boxRow + dr) * 9 + boxCol
+                for dc in 0..<3 { clearedIndices.insert(base + dc) }
+            }
+            unitCount += 1
+        }
+
+        var clearedDigit = true
+        for i in 0..<81 where cells[i].solution == digit {
+            if cells[i].value != digit {
+                clearedDigit = false
+                break
+            }
+        }
         if clearedDigit {
-            clearedIndices.formUnion(digitIndices)
+            for i in 0..<81 where cells[i].solution == digit {
+                clearedIndices.insert(i)
+            }
         }
 
         return (clearedIndices, unitCount, clearedDigit)
@@ -627,6 +666,9 @@ public final class GameViewModel {
     }
 
     private func pushUndoSnapshot() {
+        if undoStack.count >= maxUndoDepth {
+            undoStack.removeFirst(undoStack.count - maxUndoDepth + 1)
+        }
         undoStack.append(
             UndoSnapshot(
                 cells: cells,

@@ -89,6 +89,7 @@ public final class SavedGameStore {
     public func clear(at date: Date = Date()) {
         let tombstone = SavedGameEnvelope(state: nil, updatedAt: date)
         persist(tombstone)
+        cloudStore?.synchronize()
     }
 
     /// Reconciles local and iCloud saved game state using last-write-wins timestamps.
@@ -176,6 +177,10 @@ public final class SavedGameStore {
             return true
         }
         let isAlreadySolved = state.cells.allSatisfy { $0.value == $0.solution }
-        return isValidStructure && !isAlreadySolved
+        let hasValidSolution = SudokuEngine.isValidCompleteBoard(state.cells.map(\.solution))
+        let hasValidScoredIndices = state.scoredCellIndices.allSatisfy { idx in
+            (0..<81).contains(idx) && !state.cells[idx].isGiven
+        }
+        return isValidStructure && hasValidSolution && hasValidScoredIndices && !isAlreadySolved
     }
 }

@@ -16,6 +16,7 @@ struct SudokuBoardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shakeIndex: Int?
     @State private var shakeOffset: CGFloat = 0
+    @State private var shakeTask: Task<Void, Never>?
 
     var body: some View {
         GeometryReader { geo in
@@ -45,6 +46,7 @@ struct SudokuBoardView: View {
             .gesture(
                 SpatialTapGesture()
                     .onEnded { value in
+                        guard cellSize > 0 else { return }
                         let col = min(8, max(0, Int(value.location.x / cellSize)))
                         let row = min(8, max(0, Int(value.location.y / cellSize)))
                         onSelect(row * 9 + col)
@@ -88,16 +90,21 @@ struct SudokuBoardView: View {
     }
 
     private func triggerMicroShake(at idx: Int) {
+        shakeTask?.cancel()
         shakeIndex = idx
         withAnimation(.easeInOut(duration: 0.05)) { shakeOffset = -4.0 }
-        Task { @MainActor in
+        shakeTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
             withAnimation(.easeInOut(duration: 0.05)) { shakeOffset = 3.5 }
             try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
             withAnimation(.easeInOut(duration: 0.05)) { shakeOffset = -2.0 }
             try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.14, dampingFraction: 0.72)) { shakeOffset = 0 }
             try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
             if shakeIndex == idx { shakeIndex = nil }
         }
     }
@@ -191,10 +198,27 @@ struct SudokuBoardView: View {
             )
         }
 
-        // 4. Digits and 3×3 draft notes
+        // 4. Digits and 3×3 draft notes — pre-resolve glyph text once per frame (max 36 vs up to 729)
         let digitSize = cellSize * 0.54
         let noteSize = max(8, cellSize * 0.22)
         let noteStep = (cellSize - 4) / 3.0
+
+        let givenFont = Font.system(size: digitSize, weight: .regular)
+        let userFont = Font.system(size: digitSize, weight: .medium)
+        let noteFont = Font.system(size: noteSize, weight: .medium)
+
+        let givenGlyphs: [GraphicsContext.ResolvedText] = (1...9).map {
+            context.resolve(Text("\($0)").font(givenFont).foregroundStyle(.primary))
+        }
+        let userGlyphs: [GraphicsContext.ResolvedText] = (1...9).map {
+            context.resolve(Text("\($0)").font(userFont).foregroundStyle(Color.accentColor))
+        }
+        let conflictGlyphs: [GraphicsContext.ResolvedText] = (1...9).map {
+            context.resolve(Text("\($0)").font(userFont).foregroundStyle(.red))
+        }
+        let noteGlyphs: [GraphicsContext.ResolvedText] = (1...9).map {
+            context.resolve(Text("\($0)").font(noteFont).foregroundStyle(.secondary))
+        }
 
         for idx in 0..<81 {
             let cell = cells[idx]
@@ -203,26 +227,24 @@ struct SudokuBoardView: View {
             let x0 = CGFloat(col) * cellSize
             let y0 = CGFloat(row) * cellSize
 
-            if let value = cell.value {
+            if let value = cell.value, (1...9).contains(value) {
                 let isConflict = highlightMistakes && cell.isConflict
-                let color: Color = isConflict ? .red : (cell.isGiven ? .primary : .accentColor)
-                let font = Font.system(size: digitSize, weight: cell.isGiven ? .regular : .medium)
-                let text = Text("\(value)").font(font).foregroundStyle(color)
+                let resolved = isConflict
+                    ? conflictGlyphs[value - 1]
+                    : (cell.isGiven ? givenGlyphs[value - 1] : userGlyphs[value - 1])
                 let dx = (idx == shakeIndex) ? shakeOffset : 0
                 context.draw(
-                    text,
+                    resolved,
                     at: CGPoint(x: x0 + cellSize * 0.5 + dx, y: y0 + cellSize * 0.5),
                     anchor: .center
                 )
             } else if !cell.notes.isEmpty {
-                let noteFont = Font.system(size: noteSize, weight: .medium)
-                for digit in cell.notes {
+                for digit in cell.notes where (1...9).contains(digit) {
                     let nr = (digit - 1) / 3
                     let nc = (digit - 1) % 3
                     let nx = x0 + 2 + (CGFloat(nc) + 0.5) * noteStep
                     let ny = y0 + 2 + (CGFloat(nr) + 0.5) * noteStep
-                    let text = Text("\(digit)").font(noteFont).foregroundStyle(.secondary)
-                    context.draw(text, at: CGPoint(x: nx, y: ny), anchor: .center)
+                    context.draw(noteGlyphs[digit - 1], at: CGPoint(x: nx, y: ny), anchor: .center)
                 }
             }
         }
