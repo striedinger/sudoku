@@ -251,17 +251,17 @@ struct SudokuBoardView: View {
     }
 
     private func accessibilityLabel(for cell: SudokuCell, row: Int, col: Int) -> String {
-        let coord = "Row \(row + 1), Column \(col + 1)"
-        if isPaused { return "\(coord), hidden while paused" }
+        let coord = String(localized: "Row \(row + 1), Column \(col + 1)")
+        if isPaused { return String(localized: "\(coord), hidden while paused") }
         if let value = cell.value {
-            if cell.isGiven { return "\(coord), given \(value)" }
+            if cell.isGiven { return String(localized: "\(coord), given \(value)") }
             let conflict = highlightMistakes && cell.isConflict
-            return conflict ? "\(coord), \(value), conflict" : "\(coord), \(value)"
+            return conflict ? String(localized: "\(coord), \(value), conflict") : "\(coord), \(value)"
         }
         if !cell.notes.isEmpty {
             let list = cell.notes.sorted().map(String.init).joined(separator: ", ")
-            return "\(coord), empty, notes \(list)"
+            return String(localized: "\(coord), empty, notes \(list)")
         }
-        return "\(coord), empty"
+        return String(localized: "\(coord), empty")
     }
 }

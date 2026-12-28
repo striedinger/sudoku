@@ -388,7 +388,7 @@ struct GameView: View {
     }
 
     private func actionButton(
-        title: String,
+        title: LocalizedStringKey,
         systemImage: String,
         isActive: Bool,
         isDisabled: Bool,
@@ -687,9 +687,15 @@ private struct GameTimerHeader: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(viewModel.dailyKey != nil ? "Daily · \(viewModel.difficulty.title)" : viewModel.difficulty.title)
-                .font(.headline)
-                .foregroundStyle(.primary)
+            Group {
+                if viewModel.dailyKey != nil {
+                    Text("Daily · \(viewModel.difficulty.title)")
+                } else {
+                    Text(viewModel.difficulty.title)
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(.primary)
 
             if !viewModel.zenModeEnabled {
                 HStack(spacing: 6) {

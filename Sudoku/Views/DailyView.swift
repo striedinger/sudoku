@@ -13,7 +13,8 @@ struct DailyView: View {
         guard let monday = calendar.date(byAdding: .day, value: -daysSinceMonday, to: today) else {
             return []
         }
-        let labels = ["M", "T", "W", "T", "F", "S", "S"]
+        let symbols = calendar.veryShortWeekdaySymbols // Sun...Sat
+        let labels = symbols.count == 7 ? Array(symbols[1...6]) + [symbols[0]] : ["M", "T", "W", "T", "F", "S", "S"]
         return (0..<7).compactMap { offset in
             guard let date = calendar.date(byAdding: .day, value: offset, to: monday) else { return nil }
             let dayInfo = SudokuEngine.dailyInfo(for: date, calendar: calendar)
@@ -83,7 +84,7 @@ struct DailyView: View {
                                     .font(.title2)
                                     .foregroundStyle(isCompleted ? Color.accentColor : Color.secondary.opacity(0.5))
                                     .contentTransition(.symbolEffect(.replace))
-                                Text(isCompleted ? "Solved" : "Unsolved")
+                                Text(isCompleted ? LocalizedStringKey("Solved") : LocalizedStringKey("Unsolved"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -93,7 +94,7 @@ struct DailyView: View {
                             Haptics.buttonPress()
                             onStartPuzzle(puzzlePool.dailyPuzzle(for: info.date))
                         } label: {
-                            Text(isCompleted ? "Play Again" : "Play Today’s Puzzle")
+                            Text(isCompleted ? LocalizedStringKey("Play Again") : LocalizedStringKey("Play Today’s Puzzle"))
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)

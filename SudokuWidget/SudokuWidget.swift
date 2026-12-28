@@ -140,7 +140,7 @@ struct SudokuWidgetEntryView: View {
                 Image(systemName: entry.isCompleted ? "checkmark.circle.fill" : "play.circle.fill")
                     .font(.system(size: 38))
                     .foregroundStyle(entry.isCompleted ? Color.green : Color.accentColor)
-                Text(entry.isCompleted ? "Solved" : "Play")
+                Text(entry.isCompleted ? LocalizedStringKey("Solved") : LocalizedStringKey("Play"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(entry.isCompleted ? Color.green : Color.accentColor)
             }
@@ -168,9 +168,15 @@ struct SudokuWidgetEntryView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Sudoku · \(entry.difficultyTitle)")
                 .font(.headline)
-            Text(entry.isCompleted ? "Today solved · \(entry.streak)d streak" : "Daily #\(entry.dayNumber) ready")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if entry.isCompleted {
+                Text("Today solved · \(entry.streak)d streak")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Daily #\(entry.dayNumber) ready")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .widgetURL(URL(string: "sudoku://daily"))
         .containerBackground(.clear, for: .widget)
@@ -195,8 +201,13 @@ struct SudokuLiveActivityWidget: Widget {
         ActivityConfiguration(for: SudokuActivityAttributes.self) { context in
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(context.attributes.isDaily ? "Daily · \(context.attributes.difficultyTitle)" : "Sudoku · \(context.attributes.difficultyTitle)")
-                        .font(.headline)
+                    if context.attributes.isDaily {
+                        Text("Daily · \(context.attributes.difficultyTitle)")
+                            .font(.headline)
+                    } else {
+                        Text("Sudoku · \(context.attributes.difficultyTitle)")
+                            .font(.headline)
+                    }
                     ProgressView(value: Double(context.state.progressPercent), total: 100)
                         .tint(.accentColor)
                 }

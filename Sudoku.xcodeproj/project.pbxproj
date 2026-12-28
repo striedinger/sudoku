@@ -22,6 +22,8 @@
 		A10000130000000000000001 /* SudokuBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* SudokuBoardView.swift */; };
 		A10000140000000000000001 /* TopScoresView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000001 /* TopScoresView.swift */; };
 		A10000150000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* Assets.xcassets */; };
+		A10000310000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B10000320000000000000001 /* Localizable.xcstrings */; };
+		A20000080000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B10000320000000000000001 /* Localizable.xcstrings */; };
 		A10000160000000000000001 /* SavedGameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000160000000000000001 /* SavedGameStore.swift */; };
 		A10000170000000000000001 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* Haptics.swift */; };
 		A10000180000000000000001 /* PuzzlePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000180000000000000001 /* PuzzlePool.swift */; };
@@ -96,6 +98,7 @@
 		B10000130000000000000001 /* SudokuBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SudokuBoardView.swift; sourceTree = "<group>"; };
 		B10000140000000000000001 /* TopScoresView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopScoresView.swift; sourceTree = "<group>"; };
 		B10000150000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000320000000000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		B10000160000000000000001 /* SavedGameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedGameStore.swift; sourceTree = "<group>"; };
 		B10000170000000000000001 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		B10000180000000000000001 /* PuzzlePool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PuzzlePool.swift; sourceTree = "<group>"; };
@@ -240,6 +243,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000150000000000000001 /* Assets.xcassets */,
+				B10000320000000000000001 /* Localizable.xcstrings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -367,6 +371,11 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				"zh-Hans",
+				ja,
+				fr,
+				de,
 			);
 			mainGroup = D10000000000000000000001;
 			productRefGroup = D10000090000000000000001 /* Products */;
@@ -387,6 +396,7 @@
 			files = (
 				A10000150000000000000001 /* Assets.xcassets in Resources */,
 				A10000300000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
+				A10000310000000000000001 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -395,6 +405,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A20000070000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
+				A20000080000000000000001 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

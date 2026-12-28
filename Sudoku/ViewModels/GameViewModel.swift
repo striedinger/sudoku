@@ -166,9 +166,16 @@ public final class GameViewModel {
     public var zenModeEnabled: Bool { settings?.zenMode ?? false }
 
     public var shareSummaryText: String {
-        let header = dailyKey != nil ? "Sudoku Daily · \(difficulty.title)" : "Sudoku · \(difficulty.title)"
-        let accuracy = mistakes == 0 ? "Clean solve" : "\(mistakes) mistake\(mistakes == 1 ? "" : "s")"
-        return "\(header)\n⏱ \(TimeFormatter.mmss(elapsedSeconds)) · \(score.formatted()) pts · \(accuracy)"
+        let header = dailyKey != nil
+            ? String(localized: "Sudoku Daily · \(difficulty.title)")
+            : String(localized: "Sudoku · \(difficulty.title)")
+        let accuracy = mistakes == 0
+            ? String(localized: "Clean solve")
+            : (mistakes == 1
+                ? String(localized: "1 mistake")
+                : String(localized: "\(mistakes) mistakes"))
+        let scoreText = String(localized: "\(score.formatted()) pts")
+        return "\(header)\n⏱ \(TimeFormatter.mmss(elapsedSeconds)) · \(scoreText) · \(accuracy)"
     }
     public var canUndo: Bool { !undoStack.isEmpty && isActive }
 

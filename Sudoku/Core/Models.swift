@@ -9,9 +9,9 @@ public enum Difficulty: String, CaseIterable, Identifiable, Codable, Sendable {
 
     public var title: String {
         switch self {
-        case .easy: return "Easy"
-        case .medium: return "Medium"
-        case .hard: return "Hard"
+        case .easy: return String(localized: "Easy")
+        case .medium: return String(localized: "Medium")
+        case .hard: return String(localized: "Hard")
         }
     }
 

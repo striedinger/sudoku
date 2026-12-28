@@ -7,7 +7,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
         case .play: return "Play"
         case .daily: return "Daily"
@@ -135,7 +135,9 @@ struct RootTabView: View {
             }
         } message: {
             if let saved = savedGameModel.savedGame {
-                let name = saved.dailyKey != nil ? "Daily · \(saved.difficulty.title)" : saved.difficulty.title
+                let name = saved.dailyKey != nil
+                    ? String(localized: "Daily · \(saved.difficulty.title)")
+                    : saved.difficulty.title
                 Text("Your unfinished \(name) game (\(TimeFormatter.mmss(saved.elapsedSeconds))) will be lost.")
             } else {
                 Text("Your unfinished game will be lost.")

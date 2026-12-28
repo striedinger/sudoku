@@ -47,7 +47,7 @@ struct TopScoresView: View {
 
                     if entries.isEmpty {
                         VStack(spacing: 6) {
-                            Text("No completed \(selectedDifficulty.title.lowercased()) games yet")
+                            Text("No completed \(selectedDifficulty.title) games yet")
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.secondary)
                             Text("Finish a puzzle to record your score locally.")

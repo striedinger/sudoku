@@ -37,8 +37,8 @@ public enum HintEngine {
             return SudokuHint(
                 cellIndex: wrong.index,
                 digit: wrong.solution,
-                title: "Check This Cell",
-                explanation: "This entry conflicts with the board. Replace it with \(wrong.solution).",
+                title: String(localized: "Check This Cell"),
+                explanation: String(localized: "This entry conflicts with the board. Replace it with \(wrong.solution)."),
                 isCorrection: true
             )
         }
@@ -86,8 +86,8 @@ public enum HintEngine {
                     return SudokuHint(
                         cellIndex: idx,
                         digit: digit,
-                        title: "Only Candidate",
-                        explanation: "Only \(digit) can go here—every other digit appears in its row, column, or box."
+                        title: String(localized: "Only Candidate"),
+                        explanation: String(localized: "Only \(digit) can go here—every other digit appears in its row, column, or box.")
                     )
                 }
 
@@ -123,8 +123,8 @@ public enum HintEngine {
                                 return SudokuHint(
                                     cellIndex: idx,
                                     digit: digit,
-                                    title: "Hidden Single",
-                                    explanation: "This is the only spot for \(digit) in this 3×3 box."
+                                    title: String(localized: "Hidden Single"),
+                                    explanation: String(localized: "This is the only spot for \(digit) in this 3×3 box.")
                                 )
                             }
                         }
@@ -152,8 +152,8 @@ public enum HintEngine {
                             return SudokuHint(
                                 cellIndex: idx,
                                 digit: digit,
-                                title: "Hidden Single",
-                                explanation: "This is the only spot for \(digit) in row \(row + 1)."
+                                title: String(localized: "Hidden Single"),
+                                explanation: String(localized: "This is the only spot for \(digit) in row \(row + 1).")
                             )
                         }
                     }
@@ -179,8 +179,8 @@ public enum HintEngine {
                             return SudokuHint(
                                 cellIndex: idx,
                                 digit: digit,
-                                title: "Hidden Single",
-                                explanation: "This is the only spot for \(digit) in column \(col + 1)."
+                                title: String(localized: "Hidden Single"),
+                                explanation: String(localized: "This is the only spot for \(digit) in column \(col + 1).")
                             )
                         }
                     }
@@ -194,8 +194,8 @@ public enum HintEngine {
                 return SudokuHint(
                     cellIndex: bestFallbackIdx,
                     digit: digit,
-                    title: "Next Best Move",
-                    explanation: "Place \(digit) here to unlock the surrounding cells."
+                    title: String(localized: "Next Best Move"),
+                    explanation: String(localized: "Place \(digit) here to unlock the surrounding cells.")
                 )
             }
 

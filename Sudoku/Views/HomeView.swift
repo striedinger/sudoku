@@ -135,7 +135,7 @@ struct HomeView: View {
                 Haptics.buttonPress()
                 onStartPuzzle(puzzlePool.dailyPuzzle(for: info.date))
             } label: {
-                Label(isCompleted ? "Replay" : "Play", systemImage: "play.fill")
+                Label(isCompleted ? LocalizedStringKey("Replay") : LocalizedStringKey("Play"), systemImage: "play.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 18)
@@ -150,7 +150,9 @@ struct HomeView: View {
 
     private func continueCard(_ saved: SavedGameState) -> some View {
         let percent = Int((saved.filledPercentage * 100).rounded())
-        let label = saved.dailyKey != nil ? "Daily · \(saved.difficulty.title)" : saved.difficulty.title
+        let label = saved.dailyKey != nil
+            ? String(localized: "Daily · \(saved.difficulty.title)")
+            : saved.difficulty.title
 
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
